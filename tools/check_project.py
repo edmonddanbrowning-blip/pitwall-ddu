@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
@@ -127,17 +128,25 @@ def inventory():
     if (ROOT / ".git").exists():
         raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
         return set(raw.decode("utf-8").strip("\0").split("\0")) - {""}
-    # A git archive has no index. Ignore only generated development directories here.
-    skip = {"managed_components", "build", "dist", "__pycache__", "verification", ".git"}
+    # Source downloads have no index. Prune generated data before descending
+    # so this check also works after the documented web/firmware/CAD builds.
+    skip = {"managed_components", "__pycache__", "verification", ".git", ".venv",
+            ".pytest_cache", ".zig-cache", "zig-cache", ".vscode", ".idea"}
+    local = {"hardware/source/exports", "hardware/source/renders", "hardware/reference",
+             "SimHub/dist", "SimHub/test-output"}
     paths = set()
-    for p in ROOT.rglob("*"):
-        rel = p.relative_to(ROOT)
-        if (any(k in skip or k.startswith(".venv") for k in rel.parts) or
-                rel.as_posix().startswith(("hardware/source/exports/", "hardware/source/renders/")) or
-                rel.as_posix() in ("RaceDisplay.html", "sdkconfig", "sdkconfig.old")):
-            continue
-        if p.is_file():
-            paths.add(rel.as_posix())
+    for base, folders, names in os.walk(ROOT):
+        parent = Path(base).relative_to(ROOT)
+        for name in folders[:]:
+            rel = (parent / name).as_posix()
+            if (name in skip or name.startswith(".venv") or rel in local or
+                    (not parent.parts and (name in {"build", "dist"} or
+                                           name.startswith(("build-", "dist-"))))):
+                folders.remove(name)
+        for name in names:
+            rel = (parent / name).as_posix()
+            if rel not in ("RaceDisplay.html", "sdkconfig", "sdkconfig.old"):
+                paths.add(rel)
     return paths
 
 

@@ -20,7 +20,7 @@ idf.py build
 python -m esptool --chip esp32s3 image_info --version 2 build/spa_race_display.bin
 ```
 
-生成文件包括引导、分区表、应用、`flash_args` 和用于包校验的 `project_description.json`。保持目录结构。首次安装前请读[烧录与回退](FLASH.md)。仅运行构建不会写入实板。
+生成文件包括引导、分区表、应用、`flash_args` 和用于包校验的 `project_description.json`。保持目录结构。锁定的上游组件 `esp_lvgl_port` 2.6.2 在其通用触控适配文件中调用了已标记弃用的接口，编译器会提示一次。当前版本能完成编译，后续升级依赖时需复核触控行为。首次安装前请读[烧录与回退](FLASH.md)。仅运行构建不会写入实板。
 
 ## 2. 网页与 C 测试
 

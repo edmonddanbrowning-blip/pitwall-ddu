@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -18,7 +19,12 @@ def main():
     parser.add_argument("--cache-test", action="store_true",
                         help="Build a two-buffer RGB565 cache test module without replacing RaceDisplay.html")
     args = parser.parse_args()
-    zig, lvgl, build = (p.resolve() for p in (args.zig, args.lvgl, args.build_dir))
+    zig = Path(shutil.which(str(args.zig)) or args.zig).resolve()
+    lvgl, build = args.lvgl.resolve(), args.build_dir.resolve()
+    if not zig.is_file():
+        parser.error("Zig not found. Pass the Zig 0.13.0 executable with --zig.")
+    if not (lvgl / "lvgl.h").is_file() or not (lvgl / "src" / "lv_init.c").is_file():
+        parser.error("Pass the LVGL 9.2.2 root (containing lvgl.h and src/) with --lvgl.")
     build.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(build / "zig-cache"))
     target = "wasm32-wasi"
