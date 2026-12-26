@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>iRacing 内置赛道图册 · Pitwall</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eff3f8;background:#101216;font:15px/1.5 'Segoe UI','Microsoft YaHei UI',sans-serif;--dim:#a5b0bf;--yellow:#fcd700}
+nav,main,header,footer{max-width:1460px;margin:auto;padding:0 clamp(16px,4vw,64px)}
+nav{height:70px;display:flex;align-items:center;gap:14px;color:var(--dim);font-size:13px}
+.logo{font-style:italic;font-weight:950;letter-spacing:-.8px;color:white;font-size:21px}.logo span,em{color:var(--yellow);font-style:inherit}
+.version{margin-left:auto;letter-spacing:.5px}header{padding-top:20px;padding-bottom:20px}h1,h2,p{margin:0}h1{font-size:clamp(27px,3vw,39px);letter-spacing:-.6px}p{color:var(--dim);font-size:14px;margin-top:6px}
+.top{border-block:1px solid #30353d;background:#15181d;position:sticky;top:0;z-index:2}
+.controls{max-width:1460px;margin:auto;display:flex;align-items:center;padding:14px clamp(16px,4vw,64px);gap:10px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:235px}.search svg{position:absolute;left:14px;top:13px;pointer-events:none}
+input,button{font:inherit;color:inherit;border:1px solid #383f49;border-radius:9px;background:#21262e}
+input{width:100%;padding:10px 12px 10px 42px;background:#101318;height:46px}input::placeholder{color:#8692a2}
+button{cursor:pointer}button:focus-visible,input:focus{outline:2px solid var(--yellow);outline-offset:2px}
+button:hover{border-color:#a3964a;color:white}
+.filters{display:flex;gap:6px;overflow:auto}.filters button{padding:8px 11px;white-space:nowrap;font-size:14px}
+.filters button[aria-pressed=true]{color:var(--yellow);border-color:#75682d;background:#35301c}
+.result{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--dim);padding:19px 0}
+.result b{font-size:15px;color:#fff}.dot{display:inline-block;border-radius:50%;width:9px;height:9px;background:var(--yellow);margin-right:8px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,274px),1fr));gap:16px}
+.tile{background:#1b1f26;display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;position:relative;content-visibility:auto;contain-intrinsic-size:255px}
+.tile:hover{border-color:#e2c362;background:#212630}
+.thumb{width:100%;display:flex;align-items:center;justify-content:center;background:#021627;position:relative}
+.thumb img{height:179px;width:256px;max-width:100%;object-fit:contain}
+.tile .num{position:absolute;left:10px;top:8px;font:12px/20px Consolas,monospace;color:#b6c8da;padding:0 5px;border-radius:4px;background:#102438eb}
+.meta{width:100%;padding:12px 14px 14px;display:block}.name{font-weight:650;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.det{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;gap:10px;margin-top:6px}.det span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.km{font-variant-numeric:tabular-nums;flex-shrink:0;color:#e4e9ef}
+#empty{padding:62px 4px;text-align:center}footer{color:var(--dim);margin-block:35px;font-size:13px}
+dialog{padding:20px;background:#1b1f26;border:1px solid #424a54;border-radius:14px;width:min(570px,95vw);color:inherit;max-height:96vh}
+dialog::backdrop{background:#070a10d9}dialog img{display:block;width:100%;border-radius:8px;margin:16px 0}
+dialog h2{font-size:20px}dialog button{padding:8px 14px}dialog #close{float:right;margin:0 0 10px 10px}
+#details{line-height:1.7}.rail{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--dim)}
+@media(max-width:600px){nav{height:55px}.version{font-size:11px}header{padding-top:5px}.controls{gap:8px;padding-block:10px}.filters{width:100%}.filters button{padding:7px 10px}.result{font-size:12px}.result b{font-size:13px}#gallery{gap:12px}.tile .name{white-space:normal}}
+</style>
+<nav><div class="logo">PIT<span>WALL</span></div> <span>驾驶版</span><div class="version">iRacing &nbsp; / &nbsp; v2.1.0</div></nav>
+<header><h1>iRacing 内置赛道图册</h1><p>共 <b id="venues"></b> 个场地条目，包含历史版本和不同布局。进入游戏后，SimHub 插件优先使用本机的有效地图。</p></header>
+<div class="top"><div class="controls">
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a5b0bf" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input id="search" type="search" maxlength="90" placeholder="搜索赛道、布局或编号，如 铃鹿、Spa、#523" aria-label="搜索赛道、布局或编号"></label>
+<div class="filters" aria-label="常用搜索"><button data-query="" aria-pressed="true">全部</button><button data-query="斯帕">斯帕</button><button data-query="纽北">纽北</button><button data-query="铃鹿">铃鹿</button><button data-query="蒙扎">蒙扎</button><button data-query="富士">富士</button></div>
+</div></div>
+<main>
+<div class="result"><span aria-live="polite" id="total"></span><span><i class="dot"></i>本车在全圈 14.2% 处</span></div>
+<div id="gallery"></div><p id="empty" hidden>没有匹配的布局。试试英文名，或用 # 加赛道编号。</p>
+</main>
+<footer>图片取自 800 × 480 驾驶仪表的赛道区域。这里展示随版本打包的内置地图，实际游戏中请以插件的实时来源为准。需要在板上试跑时，请在「仪表总览 → 赛道库」选择相应编号。</footer>
+<dialog id="detail" aria-labelledby="venue"><button id="close">关闭</button><h2 id="venue"></h2><p id="details"></p><img id="big" alt="仪表路线放大图"><div class="rail"><button id="prev">← 上一个</button><span id="index"></span><button id="next">下一个 →</button></div></dialog>
+<script>
+'use strict';
+const data=/*LAYOUTS*/,shortcuts=/*SHORTCUTS*/;
+const $=id=>document.getElementById(id);
+const normalize=s=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g,'');
+const km=row=>(row.meters/1000).toFixed(2)+' km';
+const src=row=>'data:image/png;base64,'+row.pic;
+const filterButtons=[...document.querySelectorAll('[data-query]')];
+let selected=0,shown=[];
+$('venues').textContent=new Set(data.map(row=>row.venue)).size;
+for(const row of data) row.key=normalize([row.venue,row.layout,row.path].join(' '));
+function detail(n){
+ if(!shown.length)return;
+ selected=(n+shown.length)%shown.length;
+ const r=shown[selected];$('venue').textContent=r.venue;
+ $('details').textContent=[r.layout,'#'+r.id,km(r),r.open?'点到点':''].filter(Boolean).join('   ·   ');
+ $('big').src=src(r);$('index').textContent=(selected+1)+' / '+shown.length;
+ if(!$('detail').open)$('detail').showModal();
+}
+function node(tag,cl,text){
+ const item=document.createElement(tag);item.className=cl;if(text!=null)item.textContent=text;return item;
+}
+function hit(r,t){
+ if(t==='spa')return r.path.startsWith('spa ')||r.key.includes('spafrancorchamps');
+ if(t==='nordschleife'&&r.key.includes('nurburgringcombined'))return true;
+ if(t==='gp'&&r.key.includes('grandprix'))return true;
+ return r.key.includes(t)||String(r.id).includes(t);
+}
+function search(){
+ let query=$('search').value.trim().normalize('NFKC');
+ for(const button of filterButtons)button.setAttribute('aria-pressed',String(button.dataset.query===query));
+ for(const [from,to] of Object.entries(shortcuts))query=query.replaceAll(from,to+' ');
+ const parts=query.split(/[\s_/-]+/).map(normalize).filter(Boolean);
+ const id=/^#?\d+$/.test(query)?Number(query.replace('#','')):0;
+ shown=data.filter(r=>id && query.startsWith('#') ? r.id===id : parts.every(t=>hit(r,t)));
+ if(id)shown.sort((x,y)=>Number(y.id===id)-Number(x.id===id));
+ const fragment=document.createDocumentFragment();
+ for(const [i,r] of shown.entries()){
+   const item=node('button','tile'),area=node('span','thumb'),img=node('img','');
+   img.alt='';img.loading='lazy';img.width=256;img.height=179;img.src=src(r);
+   area.append(img,node('span','num','#'+r.id));
+   const meta=node('span','meta'),det=node('span','det');
+   det.append(node('span','',r.layout||'标准布局'),node('span','km',km(r)));
+   meta.append(node('span','name',r.venue),det);item.append(area,meta);
+   item.title=[r.venue,r.layout].filter(Boolean).join(' · ');item.onclick=()=>detail(i);
+   fragment.append(item);
+ }
+ $('gallery').replaceChildren(fragment);
+ $('total').replaceChildren(node('b','',shown.length+' / '+data.length),' 个布局');
+ $('empty').hidden=shown.length!==0;
+}
+for(const button of filterButtons)button.onclick=()=>{ $('search').value=button.dataset.query;search();window.scrollTo(0,0) };
+$('search').oninput=()=>{search();window.scrollTo(0,0)};
+$('close').onclick=()=>$('detail').close();
+$('prev').onclick=()=>detail(selected-1);$('next').onclick=()=>detail(selected+1);
+$('detail').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){detail(selected+(e.key==='ArrowLeft'?-1:1));e.preventDefault()}};
+$('detail').onclick=e=>{if(e.target===$('detail')){const rect=e.target.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.target.close()}};
+try{$('search').value=decodeURIComponent(location.hash.slice(1)).slice(0,90)}catch{$('search').value=''}
+search();
+</script>
+</html>

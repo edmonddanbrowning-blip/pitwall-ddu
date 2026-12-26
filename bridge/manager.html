@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitwall Manager · 驾驶版</title>
+<style>
+:root{color-scheme:dark;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:#f5f7fc;background:#071426;--line:#334767;--muted:#afbdd3;--yellow:#fcd700;--pane:#10223d}
+*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:28px 32px}header,.title,.buttons,.status,.actions,.port-row{display:flex;align-items:center;gap:12px}header{justify-content:space-between;border-bottom:2px solid #ea1d2d;padding-bottom:16px}h1,h2,p{margin:0}h1{font-size:25px;font-weight:620}h2{font-size:18px}.logo{display:block;width:108px;height:50px;object-fit:contain;flex:none}.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:18px}.pane{background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:20px}label,.minor{font-size:13px;color:var(--muted)}label{display:block;margin:14px 0 6px}.minor{line-height:1.6}.input-row{border-bottom:1px solid var(--line);padding:12px 0}.direction{display:flex;justify-content:space-between;align-items:center;gap:10px}.direction strong{font-weight:600}.binding{font:15px "Segoe UI","Microsoft YaHei",sans-serif;color:var(--yellow);overflow-wrap:anywhere;min-height:22px;margin-top:4px}button,select,a.link{font:inherit;font-size:14px;border:1px solid #485e80;border-radius:4px;color:#f5f7fc;background:#192e4b;padding:7px 11px;cursor:pointer;text-decoration:none}button:hover,a.link:hover{border-color:var(--yellow)}button:disabled{opacity:.55;cursor:default}.primary{background:#c7173e!important;border-color:#ea1d2d!important;color:#fff!important;font-weight:600}.quiet{font-size:12px;padding:5px 8px;background:transparent}select{width:100%;background:#0b1b31}.buttons{gap:7px}.status{margin-top:16px;color:var(--yellow);font-size:14px}.dot{width:8px;height:8px;background:#96a8c2;border-radius:100%}.dot.active{background:var(--yellow)}dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:7px;font-size:14px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.actions{margin-top:16px}.port-row select{flex:1;min-width:90px}.port-row button{flex:none}.full{grid-column:1/-1}.foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:18px}.feedback{color:#ffd776;font-size:14px;min-height:20px;margin-top:10px}#device-list{margin-top:7px;color:#d5deed;line-height:1.6;font-size:14px}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--yellow)}@media(max-width:720px){main{padding:15px}.layout{grid-template-columns:1fr}.pane{padding:15px}}
+</style>
+<main>
+<header><div class="title"><img class="logo" src="/team-logo.svg" alt="Pitwall"><h1>仪表管理器 · 驾驶版</h1></div><a class="link primary" href="/#wheel" target="_blank" rel="noopener">打开驾驶仪表 ↗</a></header>
+<div class="layout">
+<section class="pane"><h2>切换右侧信息</h2><p class="minor" style="margin-top:6px">1.9 版右上角显示剩余圈数或剩余时间。上排前轮，下排后轮。右侧依次切换本车圈速、车手差距、赛道位置。支持键盘、方向盘或按钮盒。</p>
+<div class="input-row"><div class="direction"><strong>← 上一页</strong><div class="buttons"><button id="bind-prev">绑定</button><button id="clear-prev" class="quiet">清除</button></div></div><div id="prev" class="binding"></div></div>
+<div class="input-row"><div class="direction"><strong>下一页 →</strong><div class="buttons"><button id="bind-next">绑定</button><button id="clear-next" class="quiet">清除</button></div></div><div id="next" class="binding"></div></div>
+<p id="bind-note" class="feedback" role="status"></p><button id="cancel" class="quiet" hidden>取消绑定</button>
+<div class="actions"><button id="test-prev">试翻上一页</button><button id="test-next">试翻下一页</button></div>
+<p class="minor" style="margin-top:8px" id="last-action"></p></section>
+<section class="pane"><h2>遥测同步</h2><label for="mode">数据来源</label>
+<select id="mode"><option value="live">实时遥测</option><option value="sample">Spa · BMW M4 GT3 行驶实录 · 111 秒循环</option><option value="pit">Spa · 进站实录 · 18.8 秒循环</option></select>
+<div class="status" role="status"><span id="dot" class="dot"></span><span id="feed">正在连接管理器</span><button id="retry" class="quiet" hidden>重试</button></div>
+<dl><dt>会话时间</dt><dd id="game">—</dd><dt>最近一帧距今</dt><dd id="age">—</dd><dt>已收到帧数</dt><dd id="frames">0</dd></dl>
+<label for="port">ESP32 原生 USB 串口</label><div class="port-row"><select id="port" aria-label="串口"></select><button id="ports" title="刷新串口">刷新</button><button id="connect">连接</button></div>
+<p class="minor" id="usb" style="margin-top:7px"></p>
+<div id="board-info" hidden><dl>
+<dt>板端固件 / 当前页</dt><dd id="board-page">—</dd>
+<dt>板端数据源 / 会话时间</dt><dd id="board-sample">—</dd>
+<dt>同帧数据核对</dt><dd id="board-match">—</dd>
+</dl></div></section>
+<section class="pane full"><h2>已识别的游戏控制器</h2><div id="device-list"></div></section>
+</div><div class="foot"><p id="error" class="feedback" role="alert"></p><button id="quit" class="quiet">退出管理器</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),token='{{TOKEN}}';let model,closed=false,commandError='',revision=0;
+function showErrors(){
+  $('error').textContent=[commandError,model?.input_error,model?.usb_error,model?.source_error].filter(Boolean).join('　');
+}
+function render(s){model=s;
+  for(const [k,v] of Object.entries(s.keys)){$(k).textContent=v;$('bind-'+k).textContent=s.learning===k?'等待按键…':'绑定';}
+  $('bind-note').textContent=s.note;$('cancel').hidden=!s.learning;
+  $('last-action').textContent=s.action?'最近翻页　'+s.action:'';
+  $('mode').value=s.mode;$('dot').classList.toggle('active',s.active);
+  $('feed').textContent=s.source_error?'采集已停止':s.active?(s.feed==='LIVE'?'LIVE · 实时遥测':'REPLAY · 实录回放'):
+    (s.mode==='live'?'WAIT · 等待实时遥测':'WAIT · 等待回放数据');
+  $('retry').hidden=!s.source_error;
+  $('game').textContent=s.game_time===null?'—':s.game_time.toFixed(3)+' s';
+  $('age').textContent=s.age_ms===null?'—':s.age_ms+' ms';$('frames').textContent=s.frames;
+  $('connect').textContent=s.port?'断开':'连接';$('port').disabled=Boolean(s.port);
+  if(s.port)$('port').value=s.port;
+  const board=s.board;
+  $('usb').textContent=!s.port?'浏览器预览可单独使用。':s.board_state==='online'?
+    s.port+' · '+(s.board_protocol===6?'v6 比赛余量':s.board_protocol===5?'v5 驾驶数据':'v4 兼容模式')+' · '+s.board_reply_age_ms+' ms 前收到回报':s.board_state==='timeout'?
+    s.port+' · 板端回报超时，已切回 v4 兼容模式':s.port+' · 等待板端回报，使用 v4 兼容模式';
+  $('board-info').hidden=!board;
+  if(board){
+    const panels=['1.7.0-drive','1.8.0-drive20','1.9.0-drive20','2.1.0-pitwall'].includes(board.firmware)?['本车圈速','车手差距','赛道位置']:
+      ['赛道','计时','进站',s.board_protocol===5?'驾驶仪表':'方向盘'];
+    $('board-page').textContent=board.firmware+' / '+panels[board.page];
+    const waiting=board.source==='WAIT'||(board.source==='LIVE'&&!board.count&&!board.game_time&&board.pit_state===-1&&
+      board.oil_c===null&&board.water_c===null&&board.fuel_l===null);
+    $('board-sample').textContent=waiting?'WAIT · 等待遥测':board.source+' / '+board.game_time.toFixed(3)+' s';
+    $('board-match').textContent=s.board_match===true?'来源、车数与进站读数一致':s.board_match===false?'有差异':'—';
+  }
+  $('device-list').textContent=s.devices.length?s.devices.join('　 /　 '):'未检测到游戏控制器，可使用键盘。';
+  showErrors();
+}
+async function command(action,value){
+  ++revision;
+  try{
+    const r=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Race-Token':token},body:JSON.stringify({action,value})});
+    const data=await r.json();if(!r.ok)throw Error(data.error||r.statusText);
+    ++revision;commandError='';render(data);
+    if(action==='quit'){closed=true;document.querySelector('main').inert=true;$('error').textContent='管理器已退出，可以关闭此窗口。';window.close();}
+  }catch(e){commandError=e.message;showErrors();}
+}
+async function ports(){
+  const r=await fetch('/ports',{cache:'no-store'});const list=await r.json();
+  const keep=$('port').value;$('port').replaceChildren(new Option('选择串口',''));
+  for(const item of list)$('port').add(new Option(item.port+' · '+item.name,item.port));
+  $('port').value=model?.port||keep;
+}
+async function refresh(){
+  if(closed)return;
+  const version=revision;
+  try{
+    const r=await fetch('/status',{cache:'no-store',signal:AbortSignal.timeout(2000)});
+    const data=await r.json();
+    if(!closed&&version===revision)render(data);
+  }catch{
+    if(!closed&&version===revision){
+      $('dot').classList.remove('active');$('feed').textContent='管理器已断开';
+      $('age').textContent=$('game').textContent='—';
+      $('board-info').hidden=true;$('usb').textContent='无法确认板端状态';
+      $('retry').hidden=true;$('error').textContent='未连接到管理器，正在重试。';
+    }
+  }
+  setTimeout(refresh,300);
+}
+for(const dir of ['prev','next']){
+  $('bind-'+dir).onclick=()=>command('learn',dir);$('clear-'+dir).onclick=()=>command('clear',dir);
+  $('test-'+dir).onclick=()=>command('step',dir);
+}
+$('cancel').onclick=()=>command('cancel');$('mode').onchange=e=>command('source',e.target.value);
+$('retry').onclick=()=>command('source',$('mode').value);
+$('ports').onclick=()=>ports().then(()=>{commandError='';showErrors()}).catch(e=>{commandError=e.message;showErrors()});
+$('connect').onclick=()=>{if(model?.port||$('port').value)command('port',model?.port?'':$('port').value);else {commandError='请选择要连接的串口。';showErrors();}};
+$('quit').onclick=()=>command('quit');
+$('ports').onclick();refresh();
+</script></html>

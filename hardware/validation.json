@@ -1,0 +1,197 @@
+{
+  "revision": "v0.29-stiff-bottom-chin-hy20",
+  "units": "mm",
+  "physical_fit_verified": false,
+  "parts": {
+    "01_monolithic_DDU_shell": {
+      "quantity": 1,
+      "role": "main",
+      "material": "PETG / ASA",
+      "print_orientation": "side",
+      "print_dimensions_mm": [
+        96.966,
+        106.158,
+        198.96
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 103.779
+    },
+    "02_base_mount_DDPro": {
+      "quantity": 1,
+      "role": "main",
+      "material": "PETG / ASA",
+      "print_orientation": "flat",
+      "print_dimensions_mm": [
+        88.9,
+        82.291,
+        6.0
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 24.333
+    },
+    "fit_screen_M3_126.2x65.65": {
+      "quantity": 1,
+      "role": "gauge",
+      "material": "PLA, fit gauge only",
+      "print_orientation": "flat",
+      "print_dimensions_mm": [
+        146.2,
+        85.65,
+        1.6
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 11.849
+    },
+    "fit_DDPro_55.65": {
+      "quantity": 1,
+      "role": "gauge",
+      "material": "PLA, fit gauge only",
+      "print_orientation": "flat",
+      "print_dimensions_mm": [
+        88.9,
+        23.695,
+        1.6
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 3.132
+    },
+    "fit_glass_outline_193.96x111.76": {
+      "quantity": 1,
+      "role": "gauge",
+      "material": "PLA, fit gauge only",
+      "print_orientation": "flat",
+      "print_dimensions_mm": [
+        198.96,
+        116.76,
+        1.6
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 2.419
+    },
+    "fit_LCD_adjustable_slot": {
+      "quantity": 1,
+      "role": "gauge",
+      "material": "PETG / ASA, screw and brass contact trial",
+      "print_orientation": "flat",
+      "print_dimensions_mm": [
+        17.0,
+        21.0,
+        7.757
+      ],
+      "solid_count": 1,
+      "watertight": true,
+      "volume_cm3": 1.261
+    }
+  },
+  "installed_extents_mm": [
+    198.96,
+    139.691,
+    39.2
+  ],
+  "interpart_clash_mm3": 0,
+  "official_step_verification": {
+    "step_file": "esp32-s3-touch-lcd-7.stp",
+    "checked": true,
+    "solid_count": 833,
+    "registered_pcb_xy_mm": [
+      -50.97,
+      55.04,
+      -26.15,
+      46.85
+    ],
+    "registered_pcb_front_back_z_mm": [
+      8.5,
+      10.1
+    ],
+    "tallest_step_socket_z_mm": 18.4,
+    "rear_inner_wall_z_mm": 21.0,
+    "actual_socket_clearance_mm": 2.6,
+    "brass_standoff_face_z_mm": 16.5,
+    "step_intersection_mm3": 0.0,
+    "sha256": "78b290f7d996a1a31de1dbc25ec314881bb6c1aaa0ef5a9cf632e29895310bbd"
+  },
+  "proxy_intersections": {
+    "glass": 0,
+    "glass_front_air_gap": 0,
+    "active_display_opening": 0,
+    "combined_view_frustum_20deg": 0,
+    "metal_backing": 0,
+    "tp_lcd_5mm_official": 0,
+    "controller_real_step_envelope": 0,
+    "controller_flipped_y": 0,
+    "controller_headroom": 0,
+    "plugged_LED_HY20_vertical_plugs_and_bend": 0,
+    "diffuser_no_case_clash": 0,
+    "base": 0,
+    "shaft": 0,
+    "qr2_collar": 0,
+    "USB_side_window_dual_TypeC_access": 0,
+    "bottom_slide_insertion_0mm": 0,
+    "bottom_slide_insertion_5mm": 0,
+    "bottom_slide_insertion_15mm": 0,
+    "bottom_slide_insertion_35mm": 0,
+    "bottom_slide_insertion_65mm": 0,
+    "bottom_slide_insertion_100mm": 0,
+    "bottom_slide_insertion_140mm": 0
+  },
+  "base_fastener_checks": [
+    {
+      "x": -27.825,
+      "y": -119.5,
+      "bore_mm": 7,
+      "head_recess_mm": [
+        11,
+        2.5
+      ],
+      "tool_diameter_mm": 7,
+      "tool_path_clear": true
+    },
+    {
+      "x": 27.825,
+      "y": -119.5,
+      "bore_mm": 7,
+      "head_recess_mm": [
+        11,
+        2.5
+      ],
+      "tool_diameter_mm": 7,
+      "tool_path_clear": true
+    }
+  ],
+  "modular_mount_checks": [
+    {
+      "x_mm": -18.0,
+      "y_mm": -71.904,
+      "M4x8_clear": true,
+      "nut_side_entry_clear": true,
+      "tool_path_clear": true
+    },
+    {
+      "x_mm": -18.0,
+      "y_mm": -55.904,
+      "M4x8_clear": true,
+      "nut_side_entry_clear": true,
+      "tool_path_clear": true
+    },
+    {
+      "x_mm": 18.0,
+      "y_mm": -71.904,
+      "M4x8_clear": true,
+      "nut_side_entry_clear": true,
+      "tool_path_clear": true
+    },
+    {
+      "x_mm": 18.0,
+      "y_mm": -55.904,
+      "M4x8_clear": true,
+      "nut_side_entry_clear": true,
+      "tool_path_clear": true
+    }
+  ],
+  "parameters_sha256": "bb1b5f1c5f34ee57f5dd8d867f40700520748cf6414d32f59a578f640b12f2fe"
+}

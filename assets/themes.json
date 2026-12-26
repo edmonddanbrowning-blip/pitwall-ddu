@@ -1,0 +1,12 @@
+[
+  {"id":"redbull","name":"红牛","team":"Oracle Red Bull Racing","colors":["071426","10223D","223456","334767","1B2C47","AEBBD2","FCD700","EA1D2D","BECCE2","102845"],"stripes":["EA1D2D","EA1D2D","EA1D2D"]},
+  {"id":"bmw","name":"宝马","team":"BMW M Motorsport","colors":["070F1D","102441","153966","355378","203456","ADC5E7","60C5FF","2477FF","C7DBFA","1654BA"],"stripes":["42B6FF","2351D4","FF3350"]},
+  {"id":"mercedes","name":"奔驰","team":"Mercedes-AMG","colors":["061518","102B2E","0C4144","305557","183B3C","AACBCB","35F4D5","00AE9B","C7E6E3","205655"],"stripes":["B4C7CD","03E6C2","06AE9D"]},
+  {"id":"honda","name":"本田","team":"Honda Racing","colors":["140D13","261820","481F29","5D404B","392630","D8B9C2","FFE8E7","EC193D","F3CFD5","69132A"],"stripes":["EA1339","FBFBFC","EA1339"]},
+  {"id":"toyota","name":"丰田","team":"Toyota Gazoo Racing","colors":["101115","1D2027","3B2732","474958","30323C","C5CAD7","FF6C70","EF1C28","E5E7ED","55232A"],"stripes":["F32232","F5F5F5","757C88"]},
+  {"id":"porsche","name":"保时捷","team":"Porsche Motorsport","colors":["151311","29241D","433424","615442","393329","D7C9B3","F5CB76","B72935","F1DFC3","664B2A"],"stripes":["DFB35B","B91B34","E6C484"]},
+  {"id":"mazda","name":"马自达","team":"Mazda Motorsport","colors":["180A13","311122","55132F","72304A","442034","E2B9CC","FF88A4","D51948","FFCFDE","70203A"],"stripes":["9D1039","EC2751","E4C6CF"]},
+  {"id":"nissan","name":"日产（尼桑）","team":"Nissan NISMO","colors":["101216","24282E","38404E","505A66","313740","C2CDDC","EEF4FC","F42343","DBE4F0","3E4855"],"stripes":["E52B48","697584","F6F9FF"]},
+  {"id":"ferrari","name":"法拉利","team":"Scuderia Ferrari","colors":["210909","460D10","8E1115","83312D","5D1D1B","F1BDB3","FFDF38","FF3225","FFE5D6","8A0F16"],"stripes":["13964D","FFFFF3","EF202D"]},
+  {"id":"mclaren","name":"迈凯伦","team":"McLaren Racing","colors":["101319","242831","483122","625242","353942","D2C5B8","FF942E","FF6400","EFE3DD","773919"],"stripes":["FF8200","FF5700","61CDFF"]}
+]

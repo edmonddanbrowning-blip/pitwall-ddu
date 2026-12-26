@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- SIMHUB_HOST -->
+<title>Pitwall 赛车仪表 · 2.1.0</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#081527}body{margin:0;font:15px system-ui,"Microsoft YaHei",sans-serif;color:#f5f7fc}main{width:min(832px,100%);margin:clamp(12px,5vh,48px) auto;padding:0 16px}header,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin:0 0 14px}h1{font-size:21px;font-weight:620;letter-spacing:.03em;margin:0}.spec,#help{color:#afbdd3;font-size:13px}canvas{display:block;background:#071426;width:100%;aspect-ratio:5/3;touch-action:none;user-select:none;border:0;outline:1px solid #334767;border-radius:2px}canvas:focus-visible,button:focus-visible,select:focus-visible,label:focus-within{outline:2px solid #fcd700}.controls{margin-top:15px;justify-content:flex-start}button,select,label.file{appearance:none;padding:8px 13px;background:#132640;border:1px solid #394f70;color:#f5f7fc;border-radius:5px;font:inherit;font-size:14px;cursor:pointer}select{padding-right:22px}button:hover,label.file:hover,select:hover{background:#213955}button:disabled{opacity:.5}.file{position:relative}.file input{position:absolute;width:1px;height:1px;opacity:0}#clock{margin-left:auto;color:#d0dbef;font:14px ui-monospace,monospace}#help{margin-top:13px;line-height:1.65}#error{color:#ffd776}@media(max-width:550px){main{padding:0 8px}.controls{gap:6px}.spec{font-size:11px}button,select,label.file{font-size:12px;padding:8px}h1{font-size:18px}}
+.topline{font:600 11px/1.6 "Segoe UI",sans-serif;letter-spacing:.16em;color:#a6b8d2}
+header{margin-bottom:12px}h1{margin-top:3px}.controls{gap:8px}button,select,label.file{padding:8px 12px}
+.tabs{display:flex;gap:5px}.tabs button{padding:7px 12px;color:#b9c9e1}
+.tabs [aria-pressed=true]{background:#fcd700;border-color:#fcd700;color:#081527;font-weight:700}
+#scrub{display:flex;align-items:center;gap:14px;margin-top:12px}
+#scrub[hidden],#events[hidden],button[hidden]{display:none}
+input[type=range]{flex:1;min-width:40px;accent-color:#fcd700;cursor:pointer}
+#events{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#events button{font-size:13px;padding:6px 11px;background:#0f2038}
+#events #timeDemo,#events #gridDemo{border-color:#807637;color:#ffdf36}
+#events button:hover{background:#213955}
+#hint{display:block;color:#c9d8ec}
+#help{border-top:1px solid #233857;padding-top:10px}
+#clock{font:14px Consolas,monospace}#link{font-size:13px;color:#d0dbef;margin-left:auto}
+#error:empty{display:none}#error{line-height:1.6}
+@media(max-width:550px){.tabs button{padding:6px 10px}header{gap:8px}.controls>*{font-size:12px}#link{margin-left:0}}
+:root{--accent:#fcd700;--base:#071426;--panel:#10223d;--rule:#334767;--muted:#aebbd2}
+html{background:#101216}body{background:radial-gradient(ellipse at 35% 20%,var(--panel) 0,transparent 70%);min-height:100vh;padding:1px 0 20px}
+main{margin:clamp(8px,3vh,34px) auto}.topline{color:var(--accent)}
+#livery,.livery-id{display:flex;align-items:center;gap:9px}
+#livery{padding:10px 0 13px;border-top:1px solid var(--rule);margin-top:12px}
+.livery-id{min-width:0;flex:1}.livery-id strong{font-size:14px;font-family:"Segoe UI",sans-serif;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.livery-id i{width:18px;height:12px;transform:skewX(-22deg);margin:0 3px;background:linear-gradient(90deg,var(--accent) 0 30%,transparent 30% 39%,var(--accent) 39% 60%,transparent 60% 69%,var(--accent) 69%)}
+#origin,#hint,.spec,#help{color:var(--muted);font-size:13px}
+canvas{background:var(--base);outline-color:var(--rule)}
+button,select,label.file,#events button{color:#ecf0f6;background:var(--panel);border:1px solid var(--rule);border-radius:7px}
+button:hover,#events button:hover,select:hover,label.file:hover{border-color:var(--accent);background:var(--panel)}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline-color:var(--accent)}
+#theme{padding:6px 8px;max-width:180px}
+.tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#080c13}
+#events #timeDemo,#events #gridDemo{color:var(--accent);border-color:var(--rule)}
+input[type=range]{accent-color:var(--accent)}
+#help{border-top-color:var(--rule)}
+@media(max-width:560px){#origin{display:none}.livery-id strong{font-size:12px}.tabs{width:100%}.tabs button{flex:1}#livery{margin-top:8px}}
+</style>
+<main>
+<header><div><div class="topline">PITWALL　/　800 × 480　 ·　V2.1</div><h1>赛车仪表</h1></div>
+<nav class="tabs" aria-label="右侧信息"><button data-page="0">本车圈速</button><button data-page="1">车手差距</button><button data-page="2">赛道位置</button></nav></header>
+<div id="livery">
+ <span class="livery-id"><i></i><strong id="team">Oracle Red Bull Racing</strong></span>
+ <span id="origin">预览主题</span>
+ <select id="theme" aria-label="预览主题"></select>
+</div>
+<canvas id="display" width="800" height="480" tabindex="0" aria-label="驾驶仪表，左右滑动切换右侧信息"></canvas>
+<div class="controls">
+<select id="source" aria-label="数据来源"><option value="sample">BMW M4 GT3 · 行驶实录 ▾</option><option value="pit">Spa · 进站实录 ▾</option><option value="demo">八车模拟赛 ▾</option><option value="grid">20 车模拟赛 ▾</option></select>
+<button id="pause">暂停</button><button id="speed">1× 速度</button><button id="restart">重播</button><button id="splash">重看开机</button>
+<label class="file">导入回放<input id="file" type="file" accept=".race,text/plain"></label><output id="link"></output>
+</div>
+<div id="scrub" hidden><input type="range" id="seek" aria-label="回放位置" min="0" max="1" step="1" value="0"><output id="clock"></output></div>
+<div id="events" hidden><button id="timeDemo" title="计时赛 · 暂停在第 17 秒，切换右侧信息">八车同帧</button><button id="gridDemo" title="计圈赛 · 暂停在第 17 秒">20 车同帧</button><button data-at="sample,24.6">ABS 介入</button><button data-at="sample,32.2">换挡提示</button><button data-at="sample,75">快于最佳</button><button data-at="pit,3">维修区限速</button><button data-at="pit,12.5">进站服务</button></div>
+<p id="help">左右滑动或点击上方按钮，只切换右侧信息。</p>
+<p id="hint" class="spec"></p>
+<p id="error" role="alert"></p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('display'), ctx = canvas.getContext('2d', {alpha:false});
+const rgba = ctx.createImageData(800,480), encoder = new TextEncoder();
+const palette = new Uint32Array(65536);
+for(let v=0; v<65536; v++){
+  const r=v>>>11, g=(v>>>5)&63, b=v&31;
+  palette[v]=0xff000000|(((b<<3)|(b>>>2))<<16)|(((g<<2)|(g>>>4))<<8)|((r<<3)|(r>>>2));
+}
+let api, contact=null, seconds=0, speed=1, paused=false, last=0, lastDraw=-100;
+let playback=null, index=0, sample, pitSample, imported;
+let bridge=false, latestBridge=null, bridgeState='', fetching=false, epoch=0;
+const local=['127.0.0.1','localhost'].includes(location.hostname);
+const simhub=local && !!document.querySelector('meta[name="simhub-preview"]');
+const managed=local && !simhub && location.port==='47685';
+const remote=managed || simhub;
+if(simhub)document.querySelector('h1').textContent='Pitwall · SimHub';
+const themes={{THEMES}};
+let hostTheme='redbull';
+function validTheme(key){return themes.some(t=>t.id===key);}
+function paintTheme(key){
+  const index=themes.findIndex(t=>t.id===key);
+  if(index<0 || !api || !api.set_theme(index))return;
+  const t=themes[index];
+  if($('team').textContent!==t.team)$('team').textContent=t.team;
+  const vars={base:0,panel:1,rule:3,muted:5,accent:6};
+  for(const [name,i] of Object.entries(vars))
+    document.documentElement.style.setProperty('--'+name,'#'+t.colors[i]);
+  $('origin').textContent=simhub&&$('theme').value==='auto'?'已跟随插件':'仅本页预览';
+}
+function followTheme(reply){
+  const id=reply.headers.get('X-Pitwall-Theme');
+  if(!validTheme(id))return;
+  hostTheme=id;
+  if($('theme').value==='auto' && themes[api.theme_index()]?.id!==id)paintTheme(id);
+}
+async function initThemes(){
+  if(api.theme_count()!==themes.length)throw Error('主题资源与固件不匹配');
+  if(simhub)$('theme').add(new Option('跟随插件','auto'));
+  for(const item of themes)$('theme').add(new Option(item.name,item.id));
+  const selected=new URLSearchParams(location.search).get('theme');
+  let saved='';
+  if(simhub) {
+    try{
+      const r=await fetch('/frame',{cache:'no-store',signal:AbortSignal.timeout(750)});
+      if(r.ok && validTheme(r.headers.get('X-Pitwall-Theme')))hostTheme=r.headers.get('X-Pitwall-Theme');
+    }catch{}
+  }else{try{saved=localStorage.getItem('pitwall.theme')||'';}catch{}}
+  $('theme').value=validTheme(selected)?selected:simhub?'auto':validTheme(saved)?saved:'redbull';
+  paintTheme($('theme').value==='auto'?hostTheme:$('theme').value);
+  $('theme').onchange=()=>{
+    const key=$('theme').value;
+    paintTheme(key==='auto'?hostTheme:key);
+    if(!simhub)try{localStorage.setItem('pitwall.theme',key);}catch{}
+    draw(performance.now());
+  };
+}
+const waitPacket=encoder.encode('RACE1|523|0|-1');
+const tabs=document.querySelectorAll('[data-page]');
+const hints=[
+ '圈速差对比本场个人最佳，绿色负值表示更快。上排前轮，下排后轮。缺失的胎压显示为 --。',
+ '高亮行是本车。负值表示对方领先，正值表示对方落后，L 表示整圈。比赛未提供有效差距时显示 --。',
+ '黄色标出本车，红色标出领跑车。支持 SimHub 动态赛道图和 Spa 内置轨迹，缺少地图时显示各车圈进度。'
+];
+function copyPacket(packet){
+  if(!packet.length || packet.length>3072)throw Error('数据帧长度无效。');
+  new Uint8Array(api.memory.buffer,api.packet_buffer(),packet.length).set(packet);
+}
+let navSession='',navCount=0,navPending=0,navStamp=0,mapKey='',mapLoading=false;
+// Native actions are relative. Apply our local move once and subtract the
+// acknowledgement from the global counter, even during rapid button taps.
+function syncPanel(previous){
+  const step=(api.page()-previous+3)%3;
+  if(!step || !simhub || !bridge || !navSession)return;
+  const d=step===1?1:-1, session=navSession;
+  navPending++;navStamp++;
+  fetch('/nav?dir='+(d>0?'next':'prev'),{method:'POST',headers:{'X-Race-Nav-Session':session},
+      signal:AbortSignal.timeout(1200)}).then(r=>{
+    if(!r.ok)throw Error('nav');
+    if(session===navSession)navCount+=d;
+  }).catch(()=>{$('error').textContent='已切换本地预览，未收到 SimHub 的切换确认。';})
+    .finally(()=>{navPending--;navStamp++;});
+}
+async function syncMap(response,requested){
+  const revision=response.headers.get('X-Race-Map-Revision');
+  if(revision===null || mapLoading)return;
+  const id=response.headers.get('X-Race-Map-Id');
+  const key=navSession+'|'+id+'|'+revision;
+  if(mapKey===key)return;
+  if(id==='0'||(!id && revision==='0')){
+    api.clear_map();mapKey=key;return;
+  }
+  mapLoading=true;
+  try{
+    const r=await fetch('/map-packets',{cache:'no-store',signal:AbortSignal.timeout(1400)});
+    if(!r.ok)return;
+    const text=await r.text();
+    if(requested!==epoch || !bridge || !text.trim())return;
+    if(id && r.headers.get('X-Race-Map-Revision')!==revision)return;
+    const lines=text.trimEnd().split(/\r?\n/);
+    if(lines.length>8 || lines.some(line=>!line.startsWith('MAP1|') || (id&&!line.startsWith('MAP1|'+id+'|'))))return;
+    for(const line of lines){
+      const bytes=encoder.encode(line);
+      copyPacket(bytes);
+      if(!api.map_packet(bytes.length))return;
+    }
+    if(!id || api.map_id()===Number(id))mapKey=key;
+  }catch{}finally{mapLoading=false;}
+}
+async function readBridge(){
+  if((!bridge && !remote) || fetching)return;
+  fetching=true;
+  const requested=epoch, stamp=navStamp;
+  try{
+    const response=await fetch('/frame',{cache:'no-store',signal:AbortSignal.timeout(1500)});
+    if(!response.ok || requested!==epoch)return;
+    if(simhub)followTheme(response);
+    const packet=new Uint8Array(await response.arrayBuffer());
+    if(requested!==epoch)return;
+    if(remote && !navPending && stamp===navStamp){
+      const session=response.headers.get('X-Race-Nav-Session');
+      const count=Number(response.headers.get('X-Race-Nav-Count'));
+      if(session && Number.isSafeInteger(count)){
+        if(session===navSession && count!==navCount){
+          const diff=(count-navCount)%api.page_count();
+          for(let i=0;i<Math.abs(diff);i++)api.step(Math.sign(diff));
+        }
+        navSession=session;navCount=count;
+      }
+    }
+    if(!bridge)return;
+    if(remote)void syncMap(response,requested);
+    copyPacket(packet);
+    const now=performance.now();
+    if(api.receive(packet.length,now>>>0)){
+      latestBridge=now;
+      bridgeState=packet.length===waitPacket.length && packet.every((b,i)=>b===waitPacket[i])?
+        (simhub?'SimHub 已连接 · 等待游戏遥测':'已连接 · 等待游戏遥测'):response.headers.get('X-Race-Demo')==='1'?'SimHub 模拟赛':packet[1]===69?'正在回放实录':'正在接收实时遥测';
+      draw(now);lastDraw=now;
+    }
+  }catch{}finally{fetching=false;}
+}
+function parseReplay(text){
+  const frames=[];
+  for(const line of text.replace(/\r?\n$/,'').split(/\r?\n/)){
+    const n=line.indexOf('\t'), at=Number(line.slice(0,n)), packet=line.slice(n+1);
+    if(n<=0 || !/^\d+(?:\.\d+)?$/.test(line.slice(0,n)) || !Number.isFinite(at)||at<0||
+       (frames.length && at<frames[frames.length-1].at) ||
+       !/^REPLAY[1-6]\|/.test(packet)||packet.length>3072||/[^\x20-\x7e]/.test(packet))
+      throw Error('回放格式无效，请导入由桥接工具导出的 .race 文件。');
+    const data=encoder.encode(packet);
+    if(data.length>3072)throw Error('回放数据帧过长。');
+    frames.push({at,data});
+  }
+  if(!frames.length) throw Error('回放文件为空。');
+  return frames;
+}
+function paint(){
+  const src=new Uint16Array(api.memory.buffer, api.framebuffer(),800*480);
+  const dest=new Uint32Array(rgba.data.buffer);
+  for(let i=0;i<src.length;i++) dest[i]=palette[src[i]];
+  ctx.putImageData(rgba,0,0);
+  const ptr=api.screen_text(), bytes=new Uint8Array(api.memory.buffer,ptr);
+  const labels=new TextDecoder().decode(bytes.subarray(0,bytes.indexOf(0)));
+  canvas.setAttribute('aria-label',labels.trim().replaceAll('\n',' · '));
+}
+function duration(s){
+  const cs=Math.round(s*100);
+  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0');
+}
+function buttons(){
+  $('pause').textContent=paused?'播放':'暂停';
+  $('speed').textContent=speed+'× 速度';
+  $('link').textContent=bridge ? (latestBridge!==null && performance.now()-latestBridge<=2000 ? bridgeState : '等待数据桥') :
+    playback?'':duration(seconds);
+  if(playback){
+    $('seek').value=index;
+    $('clock').textContent=duration(playback[index].at)+' / '+duration(playback.at(-1).at);
+  }
+  for(const button of tabs)button.setAttribute('aria-pressed',String(Number(button.dataset.page)===api.page()));
+  if($('hint').textContent!==hints[api.page()])$('hint').textContent=hints[api.page()];
+}
+function draw(now){
+  if(playback){
+    while(index+1<playback.length && playback[index+1].at<=seconds) index++;
+    const rec=playback[index];
+    copyPacket(rec.data);
+    if(!api.receive(rec.data.length,now>>>0)) throw Error('回放包含不可识别的车辆数据。');
+  }
+  if(api.pump(now>>>0,seconds)) paint();
+  buttons();
+}
+function reset(){
+  epoch++;mapKey='';api.clear_map();
+  seconds=0;index=0;speed=1;paused=false;last=performance.now();
+  const kind=$('source').value;
+  playback=kind==='sample'?sample:kind==='pit'?pitSample:kind==='file'?imported:null;
+  bridge=kind==='bridge';latestBridge=null;
+  for(const id of ['pause','speed','restart'])$(id).hidden=bridge;
+  $('scrub').hidden=!playback;
+  if(playback)$('seek').max=playback.length-1;
+  $('events').hidden=(bridge && !simhub) || kind==='file';
+  for(const el of document.querySelectorAll('[data-at]'))el.hidden=bridge;
+  $('events').querySelector('#gridDemo').title='计圈赛 · 暂停在第 17 秒，画面仅影响本地预览';
+  $('error').textContent='';
+  $('help').textContent=(simhub?'左右滑动或使用 SimHub 绑定的按键切换右侧信息。':managed?'左右滑动或使用管理器绑定的按键切换右侧信息。':'左右滑动或点选屏幕后按 ← →，切换右侧信息。')+
+    (kind==='sample'||kind==='pit'?'实录仅含本车，点「八车同帧」看计时赛，「20 车同帧」看计圈赛。':kind==='demo'?'计时赛看右上角 TIME LEFT，小时、分钟和秒跟随比赛计时。':'')+
+    (kind==='grid'?'计圈赛共 12 圈，LAP 为当前圈，LAPS LEFT 为本圈后还剩的圈数。':'')+
+    (remote&&!bridge?'本地演示只影响预览，选择实时数据桥即可返回。':simhub?'点「20 车同帧」看剩余圈数，点「八车同帧」看剩余时间。':'');
+  api.demo();api.grid_size(kind==='grid'?20:8);
+  if(bridge){
+    copyPacket(waitPacket);
+    api.receive(waitPacket.length,last>>>0);readBridge();
+  }
+  draw(last);
+}
+function loop(){
+  // Animation-frame timestamps can predate a packet received in this frame.
+  const now=performance.now();
+  if(!paused) seconds+=Math.max(0,(now-last)/1000)*speed;
+  last=now;
+  if(playback && seconds>=playback[playback.length-1].at){seconds=playback[playback.length-1].at;paused=true;}
+  if(now-lastDraw>=(api.drag_active()?15:api.splash_active()?24:playback?24:49)){draw(now);lastDraw=now;}
+  requestAnimationFrame(loop);
+}
+function point(e,state){
+  const rect=canvas.getBoundingClientRect();
+  const x=Math.round((e.clientX-rect.left)*800/rect.width), y=Math.round((e.clientY-rect.top)*480/rect.height);
+  const now=performance.now(),old=api.page();
+  api.pointer_sample(x,y,state,now>>>0);draw(now);
+  if(state===0)syncPanel(old);
+}
+canvas.onpointerdown=e=>{
+  if(!api)return;
+  if(contact!==null){api.pointer_sample(0,0,-1);contact=-1;return;}
+  if(!e.isPrimary || e.button!==0)return;
+  contact=e.pointerId;canvas.setPointerCapture(contact);point(e,1);
+};
+canvas.onpointermove=e=>{if(e.pointerId===contact)point(e,1);};
+canvas.onpointerup=e=>{
+  if(e.pointerId===contact)point(e,0);
+  if(e.pointerId===contact || (contact===-1 && e.isPrimary))contact=null;
+};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(e.pointerId===contact || (contact===-1 && e.isPrimary)){api.pointer_sample(0,0,-1);contact=null;}
+};
+window.addEventListener('blur',()=>{
+  if(api&&contact!==null){api.pointer_sample(0,0,-1,performance.now()>>>0);contact=null;}
+});
+$('pause').onclick=()=>{if(playback&&seconds>=playback[playback.length-1].at){reset();return;}paused=!paused;last=performance.now();buttons();};
+$('speed').onclick=()=>{speed=({1:2,2:4,4:8,8:0.25,0.25:0.5,0.5:1})[speed];buttons();};
+$('restart').onclick=reset;$('source').onchange=reset;
+function seek(i){
+  if(!playback || !playback[i])return;
+  api.finish_boot();index=i;seconds=playback[i].at;paused=true;last=performance.now();draw(last);
+}
+$('seek').oninput=e=>seek(Number(e.target.value));
+function compareCars(kind='demo'){
+  if(!api)return;
+  $('source').value=kind;
+  api.finish_boot();reset();
+  seconds=17;paused=true;last=performance.now();draw(last);
+}
+$('timeDemo').onclick=()=>compareCars();
+$('gridDemo').onclick=()=>compareCars('grid');
+for(const button of tabs)button.onclick=()=>{
+  if(!api)return;
+  const old=api.page();api.finish_boot();api.select_page(Number(button.dataset.page));draw(performance.now());syncPanel(old);
+};
+for(const button of document.querySelectorAll('[data-at]'))button.onclick=()=>{
+  if(!api)return;
+  const [kind,at]=button.dataset.at.split(',');
+  if($('source').value!==kind){$('source').value=kind;reset();}
+  seek(playback.findIndex(f=>f.at>=Number(at)));
+};
+$('splash').onclick=()=>{if(api){api.replay_boot();draw(performance.now());}};
+$('file').onchange=async e=>{
+  try{
+    if(!e.target.files.length||!api)return;
+    const starting=epoch;
+    const chosen=e.target.files[0], next=parseReplay(await chosen.text());
+    if(starting!==epoch)return;
+    for (const f of next){
+      copyPacket(f.data);
+      if(!api.validate(f.data.length))throw Error('回放中的车辆或车阵字段无效，已保留当前数据来源。');
+    }
+    imported=next;
+    let option=$('source').querySelector('[value="file"]');
+    if(!option){option=document.createElement('option');option.value='file';$('source').append(option);}
+    option.textContent='已导入的回放';$('source').value='file';reset();$('error').textContent='';
+  }catch(error){$('error').textContent=error.message;}
+  finally{e.target.value='';}
+};
+canvas.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();if(managed || e.repeat)return;
+    const old=api.page();api.step(e.key==='ArrowLeft'?-1:1);draw(performance.now());syncPanel(old);
+  }
+};
+async function init(){
+  sample=parseReplay(atob('{{RACE_REPLAY}}'));
+  pitSample=parseReplay(atob('{{PIT_REPLAY}}'));
+  const bytes=Uint8Array.from(atob('{{RACE_WASM}}'),c=>c.charCodeAt(0));
+  const wasi={fd_write:(fd,v,n,out)=>{
+    const a=new DataView(api.memory.buffer);let count=0;
+    for(let i=0;i<n;i++)count+=a.getUint32(v+i*8+4,true);
+    a.setUint32(out,count,true);return 0;
+  },fd_fdstat_get:()=>8,fd_seek:()=>29,fd_close:()=>0,proc_exit:c=>{throw Error('LVGL '+c);}};
+  const result=await WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:wasi});
+  api=result.instance.exports;if(api._initialize) api._initialize();await initThemes();api.boot(performance.now()>>>0);
+  if(remote || (local&&location.port==='47684')){
+    const option=document.createElement('option');option.value='bridge';option.textContent=simhub?'SimHub 实时数据桥 ▾':'实时数据桥 ▾';
+    $('source').prepend(option);$('source').value='bridge';setInterval(readBridge,50);
+  }
+  if(!managed && location.hash==='#pit'){$('source').value='pit';api.select_page(0);}
+  if(location.hash==='#relative')api.select_page(1);
+  if(location.hash==='#map')api.select_page(2);
+  if(location.hash==='#wheel'){
+    if(!managed && $('source').value!=='bridge')$('source').value='sample';
+    api.select_page(0);
+  }
+  reset();
+  if(location.hash==='#compare')compareCars();
+  if(location.hash==='#grid')compareCars('grid');
+  requestAnimationFrame(loop);
+}
+init().catch(e=>{$('error').textContent='模拟器启动失败 · '+e.message;});
+</script>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 58" width="248" height="116">
+<title>Pitwall</title>
+<path fill="#EA1D2D" fill-rule="evenodd" d="M19,5 49,5 46,12 16,12Z"/>
+<path fill="#EA1D2D" fill-rule="evenodd" d="M23,15 45,15 42,22 20,22Z"/>
+<path fill="#EA1D2D" fill-rule="evenodd" d="M28,25 41,25 38,32 25,32Z"/>
+<path fill="#F6F8FF" fill-rule="evenodd" d="M53,5 91,5 95,9 90,21 83,25 60,25 56,34 41,34 48,17 77,17 79,12 50,12Z"/>
+<path fill="#FCD700" fill-rule="evenodd" d="M99,5 108,5 100,24 91,24Z"/>
+<path fill="#EA1D2D" fill-rule="evenodd" d="M89,27 98,27 95,34 86,34Z"/>
+<path fill="#F6F8FF" fill-rule="evenodd" d="M2.25,54 5.75,40 18.75,40 21,43 19.75,48 16.25,50 8.25,50 7.25,54ZM10,43 16,43 15,47 9,47Z"/>
+<path fill="#F6F8FF" fill-rule="evenodd" d="M23.75,40 28.75,40 25.25,54 20.25,54Z"/>
+<path fill="#F6F8FF" fill-rule="evenodd" d="M30.75,40 46.75,40 45.75,44 40.75,44 38.25,54 32.25,54 34.75,44 29.75,44Z"/>
+<path fill="#FCD700" fill-rule="evenodd" d="M48.75,40 53.75,40 52.5,49 57.75,40 62.75,40 62.5,49 66.75,40 71.75,40 64.25,54 58.25,54 58,47 53.25,54 47.25,54Z"/>
+<path fill="#FCD700" fill-rule="evenodd" d="M67.25,54 77.75,40 83.75,40 86.25,54 80.25,54 80,51 75,51 72.25,54ZM76.75,48 79.75,48 79.75,44Z"/>
+<path fill="#FCD700" fill-rule="evenodd" d="M91.75,40 96.75,40 94.25,50 103.25,50 102.25,54 88.25,54Z"/>
+<path fill="#FCD700" fill-rule="evenodd" d="M107.75,40 112.75,40 110.25,50 119.25,50 118.25,54 104.25,54Z"/>
+</svg>

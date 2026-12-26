@@ -1,0 +1,9 @@
+# Tested with 64-bit CPython 3.12. CairoSVG also needs the native Cairo library.
+cadquery==2.6.1
+cadquery-ocp==7.8.1.1.post1
+trimesh==4.8.3
+numpy==2.5.5
+scipy==1.18.1
+ezdxf==1.4.5
+CairoSVG==2.9.1
+pypdf==7.4.2

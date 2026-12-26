@@ -1,0 +1,93 @@
+"""Build a standalone browser simulator with LVGL 9.2.2 and Zig 0.13."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def main():
+    project = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--zig", required=True, type=Path)
+    parser.add_argument("--lvgl", required=True, type=Path)
+    parser.add_argument("--build-dir", required=True, type=Path)
+    parser.add_argument("--lvgl-only", action="store_true")
+    parser.add_argument("--cache-test", action="store_true",
+                        help="Build a two-buffer RGB565 cache test module without replacing RaceDisplay.html")
+    args = parser.parse_args()
+    zig, lvgl, build = (p.resolve() for p in (args.zig, args.lvgl, args.build_dir))
+    build.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(build / "zig-cache"))
+    target = "wasm32-wasi"
+    opts = ["-target", target, "-O2", "-g0", "-std=gnu11",
+            "-DLV_CONF_INCLUDE_SIMPLE=1", "-I", str(project), "-I", str(lvgl),
+            "-I", str(project / "main")]
+    flags = hashlib.sha256(repr([str(zig), opts]).encode()).hexdigest()[:10]
+    src = lvgl / "src"
+    headers = [*src.rglob("*.h"), *project.glob("*.h"), *(project / "main").glob("*.h")]
+    vendor_stamp = max(p.stat().st_mtime for p in headers if p.is_relative_to(src) or p.parent == project)
+    app_stamp = max(p.stat().st_mtime for p in headers)
+
+    artwork = build / "livery_art.c"
+
+    def compile_one(file):
+        is_vendor = file.is_relative_to(src)
+        key = ("generated_art" if file == artwork else
+               str(file.relative_to(src if is_vendor else project)).replace(os.sep, "_"))
+        test = args.cache_test and not is_vendor
+        if test:
+            key = "cached_" + key
+        obj = build / (flags + "_" + key + ".o")
+        stamp = max(file.stat().st_mtime, vendor_stamp if is_vendor else app_stamp)
+        if file.name == "race_model.c":
+            stamp = max(stamp, (file.parent / "spa_trace.inc").stat().st_mtime)
+        if not obj.exists() or obj.stat().st_mtime < stamp:
+            extra = ["-DRACE_PAN_CACHE_TEST=1"] if test else []
+            subprocess.run([zig, "cc", *opts, *extra, "-c", file, "-o", obj], env=env, check=True)
+        return obj
+
+    with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
+        vendor = list(pool.map(compile_one, sorted(src.rglob("*.c"))))
+        if args.lvgl_only:
+            print(f"Compiled {len(vendor)} LVGL objects", flush=True)
+            return
+        subprocess.run([sys.executable, project / "assets/liveries.py", "--out", artwork], check=True)
+        app = list(pool.map(compile_one, [project / "desktop" / "browser.c", artwork,
+                            *(project / "main" / name for name in
+                              ("race_ui.c", "race_drag.c", "race_pan_cache.c", "race_model.c", "race_packet.c", "race_map.c",
+                               "team_boot.c"))]))
+    # A response file also avoids Windows' command-line length limit.
+    rsp = build / "link.rsp"
+    rsp.write_text("\n".join('"' + p.as_posix() + '"' for p in vendor), encoding="utf-8")
+    lib = build / "liblvgl.a"
+    subprocess.run([zig, "ar", "rcs", lib, "@" + str(rsp)], env=env, check=True)
+    import base64
+    wasm = build / ("race-cached.wasm" if args.cache_test else "race.wasm")
+    subprocess.run([zig, "cc", "-target", target, "-mexec-model=reactor", "-O2", "-s",
+                    *app, lib, "-Wl,--export-memory", "-Wl,-z,stack-size=262144", "-o", wasm],
+                   env=env, check=True)
+    if args.cache_test:
+        print(f"Test with node desktop/check_display.mjs --cache \"{wasm}\"")
+        return
+    html = (project / "desktop" / "browser.html").read_text(encoding="utf-8")
+    import json
+    theme_list = json.loads((project / "assets" / "themes.json").read_text(encoding="utf-8"))
+    theme_ui = [{k: entry[k] for k in ("id", "name", "team", "colors")} for entry in theme_list]
+    html = html.replace("{{THEMES}}", json.dumps(theme_ui, ensure_ascii=False, separators=(",", ":")))
+    html = html.replace("{{RACE_WASM}}", base64.b64encode(wasm.read_bytes()).decode("ascii"))
+    recording = (project / "desktop" / "spa-recording.race").read_bytes()
+    html = html.replace("{{RACE_REPLAY}}", base64.b64encode(recording).decode("ascii"))
+    pit_recording = (project / "desktop" / "spa-pit.race").read_bytes()
+    html = html.replace("{{PIT_REPLAY}}", base64.b64encode(pit_recording).decode("ascii"))
+    notices = [(project / "LICENSES/MIT.txt").read_text(encoding="utf-8"),
+               (project / "assets" / "Montserrat-LICENSE.txt").read_text(encoding="utf-8"),
+               (project / "desktop" / "LVGL-LICENSE.txt").read_text(encoding="utf-8")]
+    html = html.replace("</html>", "<!--\n" + "\n\n".join(notices) + "\n-->\n</html>")
+    (project / "RaceDisplay.html").write_text(html, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
