@@ -116,6 +116,18 @@ def common_notices():
                     "wasi-LICENSE-APACHE", "wasi-LICENSE-APACHE-LLVM", "wasi-LICENSE-MIT")])
 
 
+def verify_preview(preview):
+    # The browser file and DLL both carry base64-encoded WebAssembly. A scan
+    # of the outer HTML alone cannot see paths in native assertion strings.
+    chunks = re.findall(rb"atob\('([A-Za-z0-9+/=]+)'\)", preview)
+    require(len(chunks) == 3, "Unexpected embedded data in browser preview")
+    drive, pit, wasm = (base64.b64decode(chunk, validate=True) for chunk in chunks)
+    require(drive == load("desktop/spa-recording.race") and pit == load("desktop/spa-pit.race"),
+            "Rebuild embedded replays")
+    require(wasm.startswith(b"\x00asm\x01\x00\x00\x00"), "Missing browser WebAssembly")
+    clean_data("embedded race.wasm", wasm)
+
+
 def software_packages(build):
     validate_routes()
     validate_themes()
@@ -125,7 +137,7 @@ def software_packages(build):
     plugin = {n: load("SimHub/dist/" + n) for n in (html, dll)}
     require(plugin[html] == preview and b"<!-- SIMHUB_HOST -->" in preview and
             VERSION.encode() in preview and b"{{RACE_WASM}}" not in preview, "Rebuild browser and plugin")
-    require(all(base64.b64encode(load(n)) in preview for n in CLIPS), "Rebuild embedded replays")
+    verify_preview(preview)
     require(plugin[dll].startswith(b"MZ") and VERSION.encode() in plugin[dll]
             and preview in plugin[dll], "Stale plugin binary")
     for name in [CATALOG, "assets/themes.json", "SimHub/src/Pitwall.xaml",

@@ -1,5 +1,6 @@
 """Build a standalone browser simulator with LVGL 9.2.2 and Zig 0.13."""
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
@@ -7,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def main():
@@ -31,6 +33,10 @@ def main():
     opts = ["-target", target, "-O2", "-g0", "-std=gnu11",
             "-DLV_CONF_INCLUDE_SIMPLE=1", "-I", str(project), "-I", str(lvgl),
             "-I", str(project / "main")]
+    # LVGL assertions expand __FILE__ into strings even with debug symbols off.
+    # Use logical source names inside the portable module, including vendor code.
+    for path, label in ((project, "pitwall"), (lvgl, "lvgl"), (build, "generated")):
+        opts.append(f"-ffile-prefix-map={path}={label}")
     flags = hashlib.sha256(repr([str(zig), opts]).encode()).hexdigest()[:10]
     src = lvgl / "src"
     headers = [*src.rglob("*.h"), *project.glob("*.h"), *(project / "main").glob("*.h")]
@@ -69,12 +75,21 @@ def main():
     rsp = build / "link.rsp"
     rsp.write_text("\n".join('"' + p.as_posix() + '"' for p in vendor), encoding="utf-8")
     lib = build / "liblvgl.a"
-    subprocess.run([zig, "ar", "rcs", lib, "@" + str(rsp)], env=env, check=True)
-    import base64
+    # 'ar rcs' retains old members when flags or source names change. Never
+    # link an object left over from a previous build in this directory.
+    with tempfile.TemporaryDirectory(dir=build) as temp:
+        new_lib = Path(temp) / "liblvgl.a"
+        subprocess.run([zig, "ar", "rcs", new_lib, "@" + str(rsp)], env=env, check=True)
+        new_lib.replace(lib)
     wasm = build / ("race-cached.wasm" if args.cache_test else "race.wasm")
     subprocess.run([zig, "cc", "-target", target, "-mexec-model=reactor", "-O2", "-s",
                     *app, lib, "-Wl,--export-memory", "-Wl,-z,stack-size=262144", "-o", wasm],
                    env=env, check=True)
+    binary = wasm.read_bytes()
+    for root in (project, lvgl, build):
+        for absolute in (str(root), root.as_posix()):
+            if absolute.encode("utf-8") in binary:
+                raise ValueError("Local source path found in WebAssembly. Check compiler prefix maps.")
     if args.cache_test:
         print(f"Test with node desktop/check_display.mjs --cache \"{wasm}\"")
         return
@@ -83,7 +98,7 @@ def main():
     theme_list = json.loads((project / "assets" / "themes.json").read_text(encoding="utf-8"))
     theme_ui = [{k: entry[k] for k in ("id", "name", "team", "colors")} for entry in theme_list]
     html = html.replace("{{THEMES}}", json.dumps(theme_ui, ensure_ascii=False, separators=(",", ":")))
-    html = html.replace("{{RACE_WASM}}", base64.b64encode(wasm.read_bytes()).decode("ascii"))
+    html = html.replace("{{RACE_WASM}}", base64.b64encode(binary).decode("ascii"))
     recording = (project / "desktop" / "spa-recording.race").read_bytes()
     html = html.replace("{{RACE_REPLAY}}", base64.b64encode(recording).decode("ascii"))
     pit_recording = (project / "desktop" / "spa-pit.race").read_bytes()
