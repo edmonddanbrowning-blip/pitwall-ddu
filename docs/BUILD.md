@@ -90,4 +90,4 @@ python tools/package.py --hardware-only --out dist-hardware
 python tools/package.py --out dist
 ```
 
-第一条命令检查 Git 索引中列出的工作树文件。新文件暂存后再检查。源码 ZIP 没有索引时检查解压目录。硬件打包只需 Python 标准库。全量打包需要第 1–3 步产物，详见[发布流程](RELEASING.md)。
+第一条命令检查 Git 索引中列出的工作树文件。新文件暂存后再检查。源码 ZIP 没有索引时检查解压目录。硬件打包只需 Python 标准库，生成的 3D-Print 包自带 6 个 STL 和离线指南。全量打包另生成含软硬件的 Complete 整机包，需要第 1–3 步产物，详见[发布流程](RELEASING.md)。

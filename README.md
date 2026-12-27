@@ -6,6 +6,8 @@
 <p align="center">
   <a href="apps/simhub/README.md">安装插件</a> ·
   <a href="firmware/README.md">刷写固件</a> ·
+  <a href="hardware/print/stl/01_monolithic_DDU_shell.stl">主壳 STL</a> ·
+  <a href="hardware/print/stl/02_base_mount_DDPro.stl">底座 STL</a> ·
   <a href="hardware/print/Pitwall-DDU-3D-Print-v0.29.pdf">打印图纸</a> ·
   <a href="docs/BUILD.md">从源码构建</a> ·
   <a href="docs/EN.md">English</a>
@@ -23,17 +25,20 @@ Pitwall 把赛车遥测显示在 **800 × 480** 触摸屏上。实板、SimHub �
 
 ## 快速开始
 
+**自己做一台**　下载并完整解压项目，双击 [docs/MAKE.html](docs/MAKE.html) 打开离线制作指南。源码已带齐 [6 个 STL](hardware/print/stl/)，在 `hardware/print/stl/` 里取 `01` 主壳和 `02` DD Pro 转接板，各打印 **1 件**。`gauges/` 下的 4 个文件只供试配。先核对屏幕尺寸和[五金清单](hardware/BOM.csv)，再按毫米、100% 比例切片。
+
 **先在电脑上试跑**　解压 Desktop 包，双击 `RaceDisplay.html` 即可离线体验。装有 SimHub 的用户也可以直接安装插件，在「仪表总览」点「开始模拟」，无需连接实板。
 
 | 我要做什么 | 发行包 | 入口 |
 |---|---|---|
+| 从打印到点亮仪表 | `2.1.1-Complete` | 解压后打开 `START-HERE.html`，含打印件、图纸、固件和电脑端程序 |
 | 预览仪表或直连 iRacing | `2.1.0-Desktop` | [离线预览与管理器](apps/manager/README.md) |
 | 通过 SimHub 连接游戏 | `2.1.1-SimHub` | [安装 4 个插件文件](apps/simhub/README.md) |
 | 给微雪实板安装固件 | `2.1.0-Firmware` | [检查板型、备份与刷写](firmware/README.md) |
 | 3D 打印主壳和底座 | `0.29-3D-Print` | [打印与装配](hardware/print/README.md) · [STL](hardware/print/stl/) |
 | 修改结构或加工匀光板 | `0.29-STEP-DXF` | [装配 STEP](hardware/cad/step/assembly.step) · [加工图](hardware/cad/README.md) |
 
-发行附件统一命名为 `Pitwall-DDU-<版本>-<用途>.zip`。GitHub 的源码 ZIP 包含图纸和模型。网页、固件与插件可按[构建指南](docs/BUILD.md)生成。
+发行附件统一命名为 `Pitwall-DDU-<版本>-<用途>.zip`。需要现成程序时下载 `Complete` 整机包。使用 GitHub 的 `Code → Download ZIP` 也能直接打印，网页、固件与插件可按[构建指南](docs/BUILD.md)生成。
 
 ## SimHub 仪表总览
 

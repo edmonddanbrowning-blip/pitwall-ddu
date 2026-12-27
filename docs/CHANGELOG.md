@@ -1,5 +1,11 @@
 # 版本记录
 
+## 2.1.1-kit.1 · 2026-12-27
+
+- 首页直接列出[主壳 STL](../hardware/print/stl/01_monolithic_DDU_shell.stl)和[底座 STL](../hardware/print/stl/02_base_mount_DDPro.stl)。[离线制作指南](MAKE.html)区分两个主件与四个可选量规。
+- 增加 Complete 整机包。整机包与纯打印包解压后均可打开 `START-HERE.html`。打包时核对 6 个 STL 和下载入口，机械复核增加逐层截面检查。
+- 软件版本、外壳几何和图纸不变。
+
 ## 2.1.1 · 2026-12-27
 
 ### SimHub 总览

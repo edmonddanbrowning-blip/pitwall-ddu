@@ -75,11 +75,13 @@ def validate_hardware(data):
     ref = json.loads(data["source/validation.json"])
     require(digest((HW / "source/parameters.json").read_bytes()) == ref["parameters_sha256"],
             "Mechanical parameter snapshot changed")
+    meshes = [Path(name).stem for name in data if name.endswith(".stl")]
+    require(len(set(meshes)) == len(meshes) and set(meshes) == set(ref["parts"]),
+            "STL set differs from the validated parts")
     for name, content in data.items():
         if name.endswith(".stl"):
             triangles, = struct.unpack("<I", content[80:84])
-            require(triangles > 0 and len(content) == 84 + 50 * triangles and
-                    Path(name).stem in ref["parts"], "Unexpected STL " + name)
+            require(triangles > 0 and len(content) == 84 + 50 * triangles, "Unexpected STL " + name)
         elif name.endswith(".pdf"):
             require(content.startswith(b"%PDF-") and content.rstrip().endswith(b"%%EOF"), name)
         elif name.endswith(".step"):
@@ -153,6 +155,7 @@ def check_links(name, content, files):
     text = content.decode("utf-8-sig")
     links = re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", text)
     links += re.findall(r'<(?:a|img)\b[^>]*?\s(?:href|src)="([^"]+)"', text)
+    stl_links = []
     for link in links:
         item = urlsplit(link)
         if item.scheme in {"https", "http", "mailto"} or not item.path:
@@ -160,11 +163,17 @@ def check_links(name, content, files):
         target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(item.path)))
         require(target in files or any(x.startswith(target + "/") for x in files),
                 f"Broken or case-mismatched link in {name}: {link}")
+        if target.endswith(".stl"):
+            stl_links.append(target)
+    if name in {"docs/MAKE.html", "START-HERE.html"}:
+        meshes = {path for path in files if path.endswith(".stl")}
+        require(len(stl_links) == len(meshes) == 6 and set(stl_links) == meshes,
+                f"{name} must link to both parts and all four gauges")
     return len(links)
 
 
 def validate_tree(files):
-    require({"README.md", "LICENSE", "hardware/LICENSE.md", "licenses/README.md",
+    require({"README.md", "LICENSE", "docs/MAKE.html", "hardware/LICENSE.md", "licenses/README.md",
              "firmware/CMakeLists.txt", "apps/simulator/build.py", "apps/simhub/build.ps1",
              "apps/manager/src/manager.py", "shared/display/lv_conf.h", "docs/BUILD.md",
              "hardware/SHA256SUMS.txt", CATALOG, *CLIPS} <= files, "Source inventory incomplete")
@@ -189,9 +198,9 @@ def validate_tree(files):
                 "Do not distribute " + name)
         data = p.read_bytes()
         clean_data(name, data)
-        if name.endswith(".md"):
+        if name.endswith(".md") or name == "docs/MAKE.html":
             links += check_links(name, data, files)
-    print(f"Source inventory OK ({len(files)} files, {links} Markdown references)")
+    print(f"Source inventory OK ({len(files)} files, {links} documentation links)")
 
 
 def main():

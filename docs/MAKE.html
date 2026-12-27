@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pitwall DDU · 3D 打印与装配</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112139;--muted:#485d70;--line:#d7dfe5;--blue:#1251ac;--yellow:#ffcf40}
+body{margin:0;background:#fafbfc;color:var(--ink);font:16px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1040px,92%);margin:auto}
+a{color:var(--blue);text-underline-offset:.22em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,input:focus-visible{outline:3px solid #3187fc;outline-offset:4px}
+code,.meta,.file,.idx{font:14px/1.5 Consolas,"Courier New",monospace;overflow-wrap:anywhere}
+header,footer,.hero,.row,.title,.parts,.checks,.gauges{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header{padding:22px 0}
+.brand{font-size:19px;font-weight:900;letter-spacing:.075em;font-style:italic}
+.brand::before{content:"";display:inline-block;width:8px;height:16px;margin:0 26px 0 4px;transform:skew(-19deg);background:var(--ink);box-shadow:10px 0 var(--ink),20px 0 var(--yellow)}
+.meta,.file{color:var(--muted)}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.22;letter-spacing:-.035em}
+h2{font-size:24px;line-height:1.4}
+h3{font-size:19px}
+p+p,li+li{margin-top:8px}
+.hero{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;gap:0}
+.hero .intro{width:60%;padding:30px 38px}
+.intro>p{color:var(--muted);margin:13px 0 22px}
+.hero figure{align-self:stretch;width:40%;display:flex;background:#393939;align-items:center;justify-content:center}
+.hero img{width:100%;max-height:298px;object-fit:contain;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:white;font-weight:600;font-size:15px;padding:10px 18px;border-radius:7px;text-decoration:none}
+.btn:hover{background:#244461}
+.intro .btn{background:var(--yellow);color:var(--ink);margin-right:0}
+.intro .btn:hover{background:#ffd962}
+section{margin-top:38px}
+.title{justify-content:flex-start;gap:13px;margin-bottom:14px}
+.idx{font-size:16px;font-weight:700;border-bottom:4px solid var(--yellow)}
+.note{padding:15px 20px;border-left:4px solid #e4a402;background:#fff7dd;color:#523b12;margin:16px 0}
+.parts,.checks,.gauges{align-items:stretch;gap:16px}
+article,.checks>div,.gauges a{flex:1;min-width:0}
+article{display:flex;flex-direction:column;border:1px solid var(--line);background:#fff;padding:20px 22px;border-radius:12px}
+.row{gap:12px}
+.qty{font-size:15px;font-weight:600;white-space:nowrap}
+.file{display:block;margin:3px 0 17px}
+article p{font-size:15px}
+article p:last-of-type{flex:1}
+#stl{scroll-margin-top:20px}
+.actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+article .btn{width:100%;margin-top:16px}
+p.more{color:var(--muted);margin-top:14px;font-size:15px}
+.gauges{gap:12px;margin-top:12px}
+.gauges a{background:#edf2f8;border:1px solid #dce4ec;border-radius:8px;padding:11px 14px;text-decoration:none;font-weight:600}
+.gauges a:hover{background:#e2eaf6}
+.gauges span{font-size:14px;font-weight:400;color:var(--muted);display:block}
+.checks{margin-top:20px;padding:16px 20px;background:#edf2f8;border-radius:8px;gap:0 22px}
+label{display:flex;align-items:baseline;gap:8px;padding:4px 0;cursor:pointer;font-size:15px}
+input{width:16px;height:16px;accent-color:#1554ad;flex:none;transform:translateY(2px);margin:0}
+ol{padding-left:1.5em;margin:12px 0}
+li::marker{font-weight:bold;color:var(--blue)}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 0 36px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+@media(max-width:830px){
+ .hero .intro{padding:24px}.gauges{display:grid;grid-template-columns:1fr 1fr}
+ .parts article{padding:16px}
+ .checks{flex-direction:column}
+}
+@media(max-width:680px){
+ body{font-size:15px}header{padding:14px 0;gap:6px}.brand{font-size:16px}.meta{font-size:12px}
+ .hero,.parts{flex-direction:column}.hero .intro,.hero figure{width:100%}.hero .intro{padding:21px}
+ .hero img{max-height:200px;width:auto;max-width:100%}.intro>p{margin-bottom:15px}.actions{font-size:14px;gap:10px}.intro .btn{padding:9px 12px;font-size:14px}
+ section{margin-top:26px}h2{font-size:21px}.file{font-size:13px;margin:5px 0 10px}
+ .gauges a{padding:10px}.note{padding:12px 14px}footer{gap:8px}
+}
+@media print{
+ @page{size:A4;margin:13mm}
+ body{background:white;font-size:10pt;line-height:1.5}
+ main,header,footer{width:100%}section,footer{margin-top:16px}header,footer{padding:8px 0}
+ h1{font-size:22pt}h2{font-size:15pt}h3{font-size:12pt}
+ .hero img{max-height:145px}.hero .intro,.note,article,.gauges a,.checks{padding:8px}
+ .btn,.intro .btn{background:none;color:var(--ink);padding:0;margin:0;display:inline}
+ article .btn,.actions a[href="#stl"]{display:none}.file,.gauges span,.meta,p.more,label,article p{font-size:9pt}
+ .title,.file{margin-bottom:6px}.intro>p,.note{margin:6px 0}
+ .parts,.hero,.gauges,.checks{display:flex;flex-direction:row}
+ .parts,section,li,.checks{break-inside:avoid}
+ #assembly{break-before:page}
+}
+</style>
+</head>
+<body>
+<header><span class="brand">PITWALL DDU</span><span class="meta">7″ / GT DD PRO / v0.29</span></header>
+<main>
+<div class="hero">
+  <div class="intro">
+    <h1>3D 打印与装配</h1>
+    <p>微雪 7 英寸屏幕搭配 Fanatec GT DD Pro。<br>主壳、转接板各打印 1 件，另有 4 个试配量规。</p>
+    <div class="actions">
+      <a class="btn" href="#stl">主件 STL ↓</a>
+      <a href="../hardware/print/Pitwall-DDU-3D-Print-v0.29.pdf">11 页图纸 ↗</a>
+      <a href="../hardware/BOM.csv" download>五金清单 ↓</a>
+    </div>
+  </div>
+  <figure><img src="../hardware/renders/08_modular_mount_exploded.png" width="1500" height="1200" alt="主壳背面与 DD Pro 转接板的装配位置"></figure>
+</div>
+
+<section>
+  <div class="title"><span class="idx">01</span><h2>先核对屏幕和基座</h2></div>
+  <p>将手册第 4–7 页按 A4 原尺寸打印，关闭「适应页面」。先量图上的 <strong>100 mm</strong> 校准线，再把实物放到图纸上对齐。</p>
+  <div class="note"><strong>玻璃高度有两个参考值。</strong> 模型按 110.76 mm 设计，微雪参考图标注 107.76 mm。请实测玻璃、铜柱和 USB 插头的位置，尤其留意较矮玻璃的上下间隙。外壳尚未通过实物装配及承载测试。</div>
+  <p>以下 4 个试配量规可按需打印。用与主件相同的材料和设置，先检查孔位及收缩量。</p>
+  <div class="gauges">
+    <a href="../hardware/print/stl/gauges/fit_glass_outline_193.96x111.76.stl" download>玻璃开口 ↓<span>193.96 × 111.76 mm</span></a>
+    <a href="../hardware/print/stl/gauges/fit_screen_M3_126.2x65.65.stl" download>铜柱孔距 ↓<span>126.20 × 65.65 mm</span></a>
+    <a href="../hardware/print/stl/gauges/fit_LCD_adjustable_slot.stl" download>屏幕长孔 ↓<span>M3 螺丝头与沉孔</span></a>
+    <a href="../hardware/print/stl/gauges/fit_DDPro_55.65.stl" download>DD Pro 孔距 ↓<span>55.65 mm</span></a>
+  </div>
+</section>
+
+<section id="stl">
+  <div class="title"><span class="idx">02</span><h2>打印主壳与转接板</h2></div>
+  <div class="parts">
+    <article>
+      <div class="row"><h3>一体式主壳</h3><span class="qty">× 1</span></div>
+      <code class="file">01_monolithic_DDU_shell.stl</code>
+      <p>已侧立斜放 · 96.97 × 106.16 × 198.96 mm</p>
+      <p>预留约 199 mm 有效高度和 5–8 mm 附着边。试用 3–4 道外墙、25–35% 填充。</p>
+      <a class="btn" href="../hardware/print/stl/01_monolithic_DDU_shell.stl" download>保存主壳 STL ↓</a>
+    </article>
+    <article>
+      <div class="row"><h3>DD Pro 转接板</h3><span class="qty">× 1</span></div>
+      <code class="file">02_base_mount_DDPro.stl</code>
+      <p>正面朝下 · 88.90 × 82.29 × 6.00 mm</p>
+      <p>保留两个 1 mm 接触垫。试用 4–5 道外墙、40–60% 填充。</p>
+      <a class="btn" href="../hardware/print/stl/02_base_mount_DDPro.stl" download>保存底座 STL ↓</a>
+    </article>
+  </div>
+  <p class="more">也可从项目的 <a href="../hardware/print/stl/"><code>hardware/print/stl/</code></a> 取出文件。分别导入切片软件，保持毫米和 100% 比例。可从 0.4 mm 喷嘴、0.2 mm 层高开始试打。在预览中检查走线暗道、灯槽和螺母槽能否清除支撑。<a href="../hardware/print/README.md">查看详细切片建议</a></p>
+</section>
+
+<section id="assembly">
+  <div class="title"><span class="idx">03</span><h2>备齐零件，断电试装</h2></div>
+  <div class="checks">
+    <div>
+      <label><input type="checkbox">微雪 ESP32-S3-Touch-LCD-7 N16R8 × 1</label>
+      <label><input type="checkbox">M3×6 或 M3×8 平底螺丝 × 4，按铜柱牙深选</label>
+      <label><input type="checkbox">M4×8 平底低头螺丝 × 4</label>
+    </div>
+    <div>
+      <label><input type="checkbox">M4 六角螺母 DIN 934 × 4</label>
+      <label><input type="checkbox">DD Pro 原装前端紧固件 × 2</label>
+      <label><input type="checkbox">USB 数据线 × 1</label>
+    </div>
+  </div>
+  <ol>
+    <li>清理导轨和孔槽。从底部滑入屏幕，正面看 USB 接口在左侧。确认四边留隙、铜柱贴合，再均匀拧入 4 颗 M3。遇阻先取出检查。</li>
+    <li>从侧面放入 4 枚 M4 螺母。对准中央定位键，从转接板背面装入 4 颗 M4×8。螺丝头直径不超过 8 mm，高度不超过 2.4 mm。</li>
+    <li>按原厂要求核对紧固件的螺纹、有效长度和扭矩，再装上基座。检查插拔、走线、拨片和方向盘全行程。若有开裂、松动、干涉或压线，停止使用。</li>
+  </ol>
+  <p><a href="../hardware/renders/01_installed_front.png">查看基座安装示意图</a>。外圈灯槽为机械预留，固件只驱动屏内转速灯。</p>
+  <p class="more">选配 1 mm 乳白 PMMA 匀光板时，使用<a href="../hardware/cad/cut/">切割图目录</a>中的 <code>03_U_diffuser_outline_1mm.dxf</code>。请勿用 A3 多视图下料。</p>
+</section>
+
+<!-- software -->
+<section>
+  <div class="title"><span class="idx">04</span><h2>点亮仪表</h2></div>
+  <p id="software-entry">源码版按<a href="BUILD.md">构建指南</a>生成固件、网页和插件。也可以直接解压 Complete 整机包，打开其中的 START-HERE.html。</p>
+  <ol>
+    <li>确认板型。固件仅适用 ESP32-S3-Touch-LCD-7 N16R8，7B 不适用。新板先按<a href="../firmware/README.md">备份与刷写说明</a>检查芯片并备份。已有 2.1.0-pitwall 固件可继续使用。</li>
+    <li>完全退出 SimHub，备份旧文件。按<a href="../apps/simhub/README.md">安装说明</a>把插件的 3 个 DLL 和 WaveshareRaceDisplay.lvgl.html 放在 SimHubWPF.exe 旁。启用「Pitwall 赛车仪表」，点「开始模拟」检查仪表。</li>
+    <li>接原生 USB 数据口，在「设备设置」选择对应串口。也可用<a href="../apps/manager/README.md">独立管理器</a>直连 iRacing。同一时间只让一个程序连接串口。</li>
+  </ol>
+  <p class="more">SimHub、游戏、切片软件和刷写工具需按所选用法自行准备。链接中的 .md 说明可用文本编辑器阅读。</p>
+</section>
+<!-- /software -->
+</main>
+<footer><span>Pitwall DDU · 外壳、衍生设计及实物仅限非商业使用</span><a href="../hardware/LICENSE.md">外壳许可 ↗</a></footer>
+</body>
+</html>

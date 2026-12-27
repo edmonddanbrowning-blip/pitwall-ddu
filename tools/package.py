@@ -46,7 +46,7 @@ def write_checked(folder, stem, items):
         require(not rel.is_absolute() and ".." not in rel.parts and "\\" not in name
                 and ":" not in name and rel.as_posix() == name, "Bad ZIP path " + name)
         clean_data(name, data)
-        if name.endswith(".md"):
+        if name.endswith(".md") or name == "START-HERE.html":
             check_links(name, data, set(items))
     content = dict(items, **{SUMS: checksums(items)})
     path = folder / (stem + ".zip")
@@ -66,9 +66,24 @@ def write_checked(folder, stem, items):
     return path
 
 
-def hardware_packages():
-    inputs = read_hardware()
-    validate_hardware(inputs)
+def maker_guide(*, print_only):
+    """Adapt the single offline source guide to each extracted release layout."""
+    page = load("docs/MAKE.html").decode("utf-8")
+    if print_only:
+        page, count = re.subn(r"<!-- software -->.*?<!-- /software -->", "", page, flags=re.S)
+        page = (page.replace("../hardware/print/", "").replace("../hardware/cad/", "")
+                .replace("../hardware/", "").replace("hardware/print/stl/", "stl/"))
+    else:
+        entry = ('<p id="software-entry">直接打开<a href="apps/manager/RaceDisplay.html">离线仪表</a>'
+                 '或<a href="apps/manager/Circuits.html">赛道图册</a>。固件在 <code>firmware/</code>，'
+                 '插件在 <code>apps/simhub/</code>，无需重新编译。</p>')
+        page, count = re.subn(r'<p id="software-entry">.*?</p>', entry, page, flags=re.S)
+        page = page.replace('href="../', 'href="').replace('src="../', 'src="')
+    require(count == 1, "Missing or repeated software section in docs/MAKE.html")
+    return page.encode("utf-8")
+
+
+def hardware_packages(inputs):
     common = {"LICENSE.md": load("hardware/LICENSE.md")}
     for name, data in inputs.items():
         if name.startswith(("print/stl/", "cad/step/")):
@@ -85,7 +100,23 @@ def hardware_packages():
                    if n.startswith(folder + "/" + parts + "/")}
         return {**common, "README.md": readme, **entries}
 
-    return {"3D-Print": pack("print", "stl"), "STEP-DXF": pack("cad", "step")}
+    printable = pack("print", "stl")
+    printable["START-HERE.html"] = maker_guide(print_only=True)
+    return {"3D-Print": printable, "STEP-DXF": pack("cad", "step")}
+
+
+def complete_kit(hardware, software):
+    # Keep the repository's relative paths so the BOM, drawings and instructions stay linked.
+    items = files("LICENSE", "hardware/LICENSE.md", "hardware/print/README.md",
+                  "hardware/cad/README.md", "hardware/" + SUMS)
+    items.update({"hardware/" + name: data for name, data in hardware.items()})
+    for package, directory in (("Firmware", "firmware"), ("Desktop", "apps/manager"),
+                               ("SimHub", "apps/simhub")):
+        for name, data in software[package].items():
+            target = name if name.startswith("licenses/") else directory + "/" + name
+            require(items.setdefault(target, data) == data, "Conflicting release files: " + target)
+    items["START-HERE.html"] = maker_guide(print_only=False)
+    return items
 
 
 def firmware(build):
@@ -195,12 +226,17 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         archives = []
-        for name, data in hardware_packages().items():
+        hardware = read_hardware()
+        validate_hardware(hardware)
+        for name, data in hardware_packages(hardware).items():
             archives.append(write_checked(Path(temp), f"Pitwall-DDU-{HARDWARE}-{name}", data))
         if not args.hardware_only:
-            for name, data in software_packages(args.firmware_build.resolve()).items():
+            software = software_packages(args.firmware_build.resolve())
+            for name, data in software.items():
                 version = PLUGIN_VERSION if name == "SimHub" else VERSION
                 archives.append(write_checked(Path(temp), f"Pitwall-DDU-{version}-{name}", data))
+            archives.append(write_checked(Path(temp), f"Pitwall-DDU-{PLUGIN_VERSION}-Complete",
+                                          complete_kit(hardware, software)))
         manifest = Path(temp) / ("SHA256SUMS-hardware.txt" if args.hardware_only else SUMS)
         manifest.write_bytes(checksums({p.name: p.read_bytes() for p in archives}))
         for path in [*archives, manifest]:

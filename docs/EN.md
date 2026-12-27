@@ -18,6 +18,8 @@ SimHub looks for new local iRacing `.ibt` telemetry and SimHub `.shtl` maps abou
 
 ## Printing
 
+All six STL files are part of the Git repository and the source ZIP. Extract the whole folder and open [the offline build guide](MAKE.html) (Chinese). To get prebuilt firmware, desktop software and the plugin along with the printable parts, extract `Pitwall-DDU-2.1.1-Complete.zip` and open `START-HERE.html`.
+
 Print one [shell](../hardware/print/stl/01_monolithic_DDU_shell.stl) and one [adapter](../hardware/print/stl/02_base_mount_DDPro.stl) at 100% in millimetres. Start with pages 4–7 of the guide at actual size. Check each 100 mm calibration line, try the [fit gauges](../hardware/print/stl/gauges/) and review the [parts list](../hardware/BOM.csv). The shell needs about 199 mm of usable Z travel.
 
 **Fit prototype only.** The design assumes 192.96 × 110.76 mm glass. A reference drawing gives a height of 107.76 mm. Check the panel, 126.20 × 65.65 mm standoff pattern and 55.65 mm base spacing. Physical fit, strength and vibration resistance remain unverified. External LEDs are a mechanical provision only. Use the [closed outline](../hardware/cad/cut/03_U_diffuser_outline_1mm.dxf) for the optional 1 mm diffuser.

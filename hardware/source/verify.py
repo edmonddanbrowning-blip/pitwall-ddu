@@ -27,6 +27,19 @@ def near(actual, expected, label, tolerance=0.002):
           f"{label} — measured {actual}, expected {expected}")
 
 
+def check_layers(model, name):
+    """Check XY contour closure halfway through each nominal 0.2 mm print layer."""
+    heights = np.arange(0.1, model.bounds[1, 2], 0.2)
+    for z in heights:
+        lines = trimesh.intersections.mesh_plane(model, [0, 0, 1], [0, 0, z])
+        # Snap floating-point noise before counting the two edges meeting at each endpoint.
+        points = np.rint(lines[:, :, :2] * 1_000_000).astype(np.int64)
+        points = points[np.any(points[:, 0] != points[:, 1], axis=1)]
+        _, degree = np.unique(points.reshape(-1, 2), axis=0, return_counts=True)
+        check(len(degree) > 0 and np.all(degree == 2), f"{name} invalid section at Z={z:.2f} mm")
+    return len(heights)
+
+
 def meshes(compare):
     paths = sorted((ROOT / "print").rglob("*.stl"))
     check({p.stem for p in paths} == set(REF["parts"]) and len(paths) == 6, "STL inventory")
@@ -43,7 +56,9 @@ def meshes(compare):
             check(built.is_volume, "Invalid regenerated mesh " + p.name)
             near(built.bounds, model.bounds, p.name)
             near(built.volume, model.volume, p.name, 0.05)
-        print(p.name, len(model.faces), "faces, one watertight volume", model.extents.round(3))
+        layers = check_layers(model, p.name)
+        print(p.name, len(model.faces), "faces, one watertight volume", model.extents.round(3),
+              layers, "closed sections")
 
 
 def step_models(compare):

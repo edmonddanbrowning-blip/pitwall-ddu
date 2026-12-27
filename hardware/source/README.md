@@ -19,7 +19,7 @@ $python = ".\.venv-cad\Scripts\python.exe"
 
 - [parameters.json](parameters.json) 管理玻璃、孔位、导轨、壳体和底座。基座的测绘值放在 [reference-mount-measurements.json](reference-mount-measurements.json)。[build.py](build.py) 与 [cad_core_build.py](cad_core_build.py) 创建 2 个主件、4 个量规、匀光板和装配体。输出进入本目录下的 `exports/`，不会改写已发布的模型。
 - 默认验证使用简化的控制板包络。若有与本版匹配且坐标系未变化的微雪 PCBA 参考 STEP，将它放在 `hardware/reference/esp32-s3-touch-lcd-7.stp`，或给 `build.py` 传入 `--board-step "板卡模型路径"`。原厂文件不随包发布。参考文件的实体验证覆盖范围与结果见 [validation.json](validation.json)。找不到可选文件时会打印 SKIP，仍会完成其他几何检查。
-- [verify.py](verify.py) 校验已发布文件的参数快照、STL 封闭性和方向、STEP 几何及装配干涉、DXF 轮廓、图册页序与校准线。`--rebuild` 还比较重新生成的网格包络和体积、STEP 表面积与实体布尔差、切割轮廓。此命令用于复现已有版本。刻意调整设计时，先复核修改后的模型和实物，再为新版本更新基准和图纸。
+- [verify.py](verify.py) 校验已发布文件的参数快照、STL 封闭性和方向、0.2 mm 层高下各层中面的轮廓闭合情况、STEP 几何及装配干涉、DXF 轮廓、图册页序与校准线。`--rebuild` 还比较重新生成的网格包络和体积、STEP 表面积与实体布尔差、切割轮廓。此命令用于复现已有版本。刻意调整设计时，先复核修改后的模型和实物，再为新版本更新基准和图纸。
 - STEP 与 PDF 会包含生成时间或对象编号。比较重建模型时以几何为准，核对下载文件时使用 [SHA-256 清单](../SHA256SUMS.txt)。
 
 ## 出图和渲染

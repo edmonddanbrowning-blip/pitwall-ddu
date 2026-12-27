@@ -13,12 +13,15 @@
 
 | 文件 | 内容 |
 |---|---|
+| `Pitwall-DDU-2.1.1-Complete.zip` | 一次下载完成制作。6 个 STL、手册、工程图、STEP、BOM、固件、插件与桌面端，解压后打开 `START-HERE.html` |
 | `Pitwall-DDU-2.1.1-SimHub.zip` | 插件、两个 Windows 预览组件、网页、赛道图册和安装说明 |
 | `Pitwall-DDU-2.1.0-Desktop.zip` | 离线仪表、赛道图册和独立 iRacing 管理器 |
 | `Pitwall-DDU-2.1.0-Firmware.zip` | 引导、分区表、应用镜像和备份与烧录说明 |
-| `Pitwall-DDU-0.29-3D-Print.zip` | 主壳和底座 STL、量规、11 页手册、工程图与 BOM |
+| `Pitwall-DDU-0.29-3D-Print.zip` | 离线指南、主壳和底座 STL、4 个量规、11 页手册、工程图与 BOM |
 | `Pitwall-DDU-0.29-STEP-DXF.zip` | 装配体、零件 STEP、加工图和独立切割轮廓 |
-| `SHA256SUMS.txt` | 以上五个压缩包的摘要 |
+| `SHA256SUMS.txt` | 以上六个压缩包的摘要 |
+
+整机包的 `hardware/print/stl/` 与源码目录一致，纯打印包的模型在 `stl/`。两者都从 [docs/MAKE.html](MAKE.html) 生成离线指南，打包时会核对所有模型链接。
 
 每个包还有内部 SHA-256 清单，打包后会解压校验文件、链接和摘要。脚本固定文件顺序和条目时间。重新编译产生的固件和 DLL 可能包含不同的构建标识。若目录中有不同内容的同名包，打包器会停止。确认确需替换后可传 `--replace`，也可另选目录。
 
@@ -33,14 +36,14 @@ git remote add origin https://github.com/OWNER/pitwall-ddu.git
 git push -u origin main
 ```
 
-检查 GitHub Actions 的结果。选定发布提交后再创建版本标签，如 `v2.1.1`。已有同名标签时核对指向，保留旧版的标签与历史。确认以下两次输出相同后，再执行 `git push origin v2.1.1`。
+检查 GitHub Actions 的结果。选定发布提交后再创建版本标签，如 `v2.1.1-kit.1`。已有同名标签时核对指向，保留旧版的标签与历史。确认以下两次输出相同后，再执行 `git push origin v2.1.1-kit.1`。
 
 ```powershell
 git rev-parse HEAD
-git rev-list -n 1 v2.1.1
+git rev-list -n 1 v2.1.1-kit.1
 ```
 
-以该标签创建 Release，上传表中的五个压缩包和校验清单。GitHub 会从标签提供源码快照。说明中应列出各组件版本，写明更新插件无需重刷 `2.1.0-pitwall` 固件。外壳、衍生设计及实物仅限非商业使用，打印前须核对玻璃高度和 100 mm 校准线。公开库内含 389 个布局，用户本地地图与原始遥测不随包分发。
+以该标签创建 Release，上传表中的六个压缩包和校验清单。GitHub 会从标签提供源码快照。说明中应列出各组件版本，写明更新插件无需重刷 `2.1.0-pitwall` 固件。外壳、衍生设计及实物仅限非商业使用，打印前须核对玻璃高度和 100 mm 校准线。公开库内含 389 个布局，用户本地地图与原始遥测不随包分发。
 
 ## 下载后校验
 
