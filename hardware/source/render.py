@@ -126,11 +126,11 @@ for x in [hx-p['lcd_pitch_x']/2,hx+p['lcd_pitch_x']/2]:
         screen_proxies.append(cylinder('LCD M3 head / recessed, no washer',(x,y,head_z),p['lcd_screw_head_diameter']/2,p['lcd_screw_head_height'],metal,moving=True))
 
 # Actual LVGL screenshot on an undistorted active-area plane.
-image_path=ROOT/'SimHub/assets/timing.png'
+image_path=ROOT/'apps/simhub/assets/timing.png'
 mat=bpy.data.materials.new('Native LVGL dashboard / illustration');mat.use_nodes=True
 nodes=mat.node_tree.nodes;nodes.clear()
 tex=nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(image_path));tex.image.pack()
-tex.image.filepath='//../../../SimHub/assets/timing.png'
+tex.image.filepath='//../../../apps/simhub/assets/timing.png'
 emission=nodes.new('ShaderNodeEmission');emission.inputs['Strength'].default_value=.65
 output=nodes.new('ShaderNodeOutputMaterial');mat.node_tree.links.new(tex.outputs['Color'],emission.inputs['Color']);mat.node_tree.links.new(emission.outputs[0],output.inputs['Surface'])
 w,h=p['active_width'],p['active_height'];yy=(p['active_bottom_border']-p['active_top_border'])/2

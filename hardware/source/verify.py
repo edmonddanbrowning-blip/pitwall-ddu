@@ -13,7 +13,7 @@ from pypdf import PdfReader
 import trimesh
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = json.loads((ROOT / "validation.json").read_text(encoding="utf-8"))
+REF = json.loads((ROOT / "source/validation.json").read_text(encoding="utf-8"))
 EXP = ROOT / "source/exports"
 
 
@@ -28,7 +28,7 @@ def near(actual, expected, label, tolerance=0.002):
 
 
 def meshes(compare):
-    paths = sorted((ROOT / "stl").rglob("*.stl"))
+    paths = sorted((ROOT / "print").rglob("*.stl"))
     check({p.stem for p in paths} == set(REF["parts"]) and len(paths) == 6, "STL inventory")
     for p in paths:
         ref = REF["parts"][p.stem]
@@ -55,7 +55,7 @@ def step_models(compare):
     }
     for name, expected in dims.items():
         file = name + ".step"
-        part = cq.importers.importStep(str(ROOT / "step" / file)).val()
+        part = cq.importers.importStep(str(ROOT / "cad/step" / file)).val()
         check(part.isValid(), file)
         solids = part.Solids()
         check(len(solids) == (3 if name == "assembly" else 1), file + " solids")
@@ -110,14 +110,14 @@ def cut_profile(ms):
 def drawings(compare):
     sheets = list((ROOT / "drawings/a3").glob("*.dxf"))
     check(len(sheets) == 3, "A3 inventory")
-    cut = ROOT / "cut/03_U_diffuser_outline_1mm.dxf"
+    cut = ROOT / "cad/cut/03_U_diffuser_outline_1mm.dxf"
     for path in [*sheets, cut] + ([EXP / cut.name] if compare else []):
         doc = ezdxf.readfile(path)
         report = doc.audit()
         check(doc.units == 4 and not report.errors, "DXF audit " + path.name)
         if path.name == cut.name:
             cut_profile(doc.modelspace())
-    book = PdfReader(ROOT / "Pitwall-DDU-3D-Print-v0.29.pdf")
+    book = PdfReader(ROOT / "print/Pitwall-DDU-3D-Print-v0.29.pdf")
     check(len(book.pages) == len(book.outline) == 11, "Booklet page count/outline")
     check(str(book.root_object["/ViewerPreferences"]["/PrintScaling"]) == "/None", "Print scaling")
     a4 = ["hole-edge-dimensions-current", "fit-glass-and-holes-100-percent",

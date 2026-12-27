@@ -1,7 +1,0 @@
-cmake_minimum_required(VERSION 3.16)
-include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-set(COMPONENTS main)
-set(PROJECT_VER "2.1.0-pitwall")
-project(spa_race_display)
-idf_build_set_property(COMPILE_DEFINITIONS "LV_CONF_PATH=${CMAKE_CURRENT_LIST_DIR}/lv_conf.h" APPEND)
-idf_build_set_property(COMPILE_DEFINITIONS "LV_KCONFIG_IGNORE=1" APPEND)

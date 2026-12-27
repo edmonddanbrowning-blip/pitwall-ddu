@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
+import struct
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -14,6 +15,7 @@ from check_project import (ROOT, CATALOG, CLIPS, checksums, digest, require, cle
                            validate_themes)
 
 VERSION = "2.1.0"
+PLUGIN_VERSION = "2.1.1"
 HARDWARE = "0.29"
 SUMS = "SHA256SUMS.txt"
 FLASH = """--flash_mode dio --flash_freq 80m --flash_size 16MB
@@ -67,17 +69,23 @@ def write_checked(folder, stem, items):
 def hardware_packages():
     inputs = read_hardware()
     validate_hardware(inputs)
-    shared = {n: d for n, d in inputs.items() if not n.startswith(("renders/", "step/", "stl/"))}
-    shared["LICENSE.md"] = load("hardware/LICENSE.md")
-    printable = {**shared, "PRINT.md": load("hardware/PRINT.md")}
-    editable = {**shared, "MACHINING.md": load("hardware/MACHINING.md")}
-    printable.update({n: d for n, d in inputs.items() if n.startswith("stl/")})
-    editable.update({n: d for n, d in inputs.items() if n.startswith("step/")})
-    for package in [printable, editable]:
-        for pic in ["01_installed_front", "08_modular_mount_exploded"]:
-            key = "renders/" + pic + ".png"
-            package[key] = inputs[key]
-    return {"3D-Print": printable, "STEP-DXF": editable}
+    common = {"LICENSE.md": load("hardware/LICENSE.md")}
+    for name, data in inputs.items():
+        if name.startswith(("print/stl/", "cad/step/")):
+            continue
+        if name.startswith("renders/") and not name.startswith(("renders/01_", "renders/08_")):
+            continue
+        common[re.sub(r"^(print|cad|source)/", "", name)] = data
+
+    def pack(folder, parts):
+        # Keep stl/ next to the print guide so its printed paths work offline.
+        readme = load(f"hardware/{folder}/README.md")
+        readme = re.sub(rb"\]\(\.\./(?:(?:print|cad)/)?", b"](", readme)
+        entries = {n.removeprefix(folder + "/"): d for n, d in inputs.items()
+                   if n.startswith(folder + "/" + parts + "/")}
+        return {**common, "README.md": readme, **entries}
+
+    return {"3D-Print": pack("print", "stl"), "STEP-DXF": pack("cad", "step")}
 
 
 def firmware(build):
@@ -103,17 +111,20 @@ def firmware(build):
             else:
                 require(len(data) <= 0x8000, "Bootloader too large")
         images[name] = data
-    return {**images, "FLASH.md": load("docs/FLASH.md"), **files("partitions.csv")}
+    return {**images, "README.md": load("firmware/README.md"),
+            "partitions.csv": load("firmware/partitions.csv")}
 
 
 def common_notices():
-    return files("LICENSES/MIT.txt", "THIRD_PARTY.md", "desktop/LVGL-LICENSE.txt",
-                 "assets/Montserrat-LICENSE.txt", "assets/iracing/SOURCES.md",
-                 "assets/iracing/SIMRacingApps-LICENSE.txt", "assets/iracing/SIMRacingApps-NOTICE.txt",
-                 *["LICENSES/" + n + ".txt" for n in
-                   ("Apache-2.0", "FreeRTOS", "GCC-runtime-exception", "GPL-3.0", "Mbed-TLS",
-                    "Newlib", "TLSF", "Zig", "cloudlibc", "musl", "wasi-LICENSE",
-                    "wasi-LICENSE-APACHE", "wasi-LICENSE-APACHE-LLVM", "wasi-LICENSE-MIT")])
+    firmware = ("Apache-2.0", "FreeRTOS", "GCC-runtime-exception", "GPL-3.0",
+                "Mbed-TLS", "Newlib", "TLSF")
+    web = ("Zig", "cloudlibc", "musl", "wasi-LICENSE", "wasi-LICENSE-APACHE",
+           "wasi-LICENSE-APACHE-LLVM", "wasi-LICENSE-MIT")
+    return files("licenses/windows/MinGW-w64.txt", "licenses/MIT.txt", "licenses/README.md", "licenses/LVGL.txt",
+                 "licenses/Montserrat.txt", "licenses/tracks/README.md",
+                 "licenses/tracks/SIMRacingApps-LICENSE.txt", "licenses/tracks/SIMRacingApps-NOTICE.txt",
+                 *[f"licenses/firmware/{name}.txt" for name in firmware],
+                 *[f"licenses/web/{name}.txt" for name in web])
 
 
 def verify_preview(preview):
@@ -122,7 +133,7 @@ def verify_preview(preview):
     chunks = re.findall(rb"atob\('([A-Za-z0-9+/=]+)'\)", preview)
     require(len(chunks) == 3, "Unexpected embedded data in browser preview")
     drive, pit, wasm = (base64.b64decode(chunk, validate=True) for chunk in chunks)
-    require(drive == load("desktop/spa-recording.race") and pit == load("desktop/spa-pit.race"),
+    require(drive == load("shared/samples/spa-recording.race") and pit == load("shared/samples/spa-pit.race"),
             "Rebuild embedded replays")
     require(wasm.startswith(b"\x00asm\x01\x00\x00\x00"), "Missing browser WebAssembly")
     clean_data("embedded race.wasm", wasm)
@@ -132,31 +143,41 @@ def software_packages(build):
     validate_routes()
     validate_themes()
     licenses = common_notices()
-    preview = load("RaceDisplay.html")
+    preview = load("build/web/RaceDisplay.html")
     html, dll = "WaveshareRaceDisplay.lvgl.html", "WaveshareRaceDisplay.SimHubPlugin.dll"
-    plugin = {n: load("SimHub/dist/" + n) for n in (html, dll)}
+    plugin = {n: load("build/simhub/" + n) for n in (html, dll)}
     require(plugin[html] == preview and b"<!-- SIMHUB_HOST -->" in preview and
             VERSION.encode() in preview and b"{{RACE_WASM}}" not in preview, "Rebuild browser and plugin")
     verify_preview(preview)
-    require(plugin[dll].startswith(b"MZ") and VERSION.encode() in plugin[dll]
+    require(plugin[dll].startswith(b"MZ") and PLUGIN_VERSION.encode() in plugin[dll]
             and preview in plugin[dll], "Stale plugin binary")
-    for name in [CATALOG, "assets/themes.json", "SimHub/src/Pitwall.xaml",
-                 *[p.relative_to(ROOT).as_posix() for p in (ROOT / "SimHub/assets").glob("*.png")]]:
+    for arch, machine in [("x64", 0x8664), ("x86", 0x14c)]:
+        name = f"Pitwall.Dashboard.{arch}.dll"
+        library = load("build/simhub/" + name)
+        require(library == load("build/native/" + name), "Rebuild SimHub after native changes")
+        header, = struct.unpack_from("<I", library, 60)
+        require(library[:2] == b"MZ" and library[header:header + 6] == b"PE\0\0" + struct.pack("<H", machine)
+                and all(entry in library for entry in (b"pitwall_render", b"pitwall_track", b"pitwall_labels"))
+                and name.encode() in plugin[dll], "Wrong dashboard renderer " + name)
+        plugin[name] = library
+    for name in [CATALOG, "shared/themes/themes.json", "apps/simhub/src/Pitwall.xaml",
+                 *[p.relative_to(ROOT).as_posix() for p in (ROOT / "apps/simhub/assets").glob("*.png")]]:
         require(load(name) in plugin[dll], "Rebuild plugin for resource " + name)
-    gallery = load("verification/Circuits.html")
+    gallery = load("build/web/Circuits.html")
     match = re.search(rb"const data=(\[.*?\]),shortcuts=", gallery)
     require(match, "Rebuild track gallery")
     rows = json.loads(match.group(1))
     ids = {r["id"] for r in json.loads(gzip.decompress(load(CATALOG)))}
     require(len(rows) == len(ids) and {r["id"] for r in rows} == ids and
             all(r["pic"].startswith("iVBORw0KGgo") for r in rows), "Gallery does not match catalog")
-    desktop = files("start-manager.cmd", "setup-manager.cmd", "assets/pitwall.svg",
-                    CATALOG, *CLIPS, *["bridge/" + f for f in (
-                        "bindings.py", "circuit_cache.py", "drive.py", "manager.html", "manager.py",
-                        "requirements.txt", "telemetry.py", "win_input.py")])
-    desktop.update({"RaceDisplay.html": preview, "verification/Circuits.html": gallery,
-                    "DESKTOP.md": load("docs/DESKTOP.md")})
-    plugin["使用说明.md"] = load("SimHub/使用说明.md")
+    desktop = {name: load("apps/manager/" + name) for name in (
+        "README.md", "start-manager.cmd", "setup-manager.cmd", "requirements.txt",
+        "src/bindings.py", "src/circuit_cache.py", "src/drive.py", "src/manager.html",
+        "src/manager.py", "src/runtime_paths.py", "src/telemetry.py", "src/win_input.py")}
+    for name in (CATALOG, *CLIPS, "shared/themes/pitwall.svg"):
+        desktop["data/" + name.removeprefix("shared/")] = load(name)
+    desktop.update({"RaceDisplay.html": preview, "Circuits.html": gallery})
+    plugin["README.md"] = load("apps/simhub/README.md")
     plugin["Circuits.html"] = gallery
     return {"Firmware": {**licenses, **firmware(build)}, "Desktop": {**licenses, **desktop},
             "SimHub": {**licenses, **plugin}}
@@ -166,7 +187,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument("--hardware-only", action="store_true", help="No compilers or build artifacts needed")
-    parser.add_argument("--firmware-build", type=Path, default=ROOT / "build")
+    parser.add_argument("--firmware-build", type=Path, default=ROOT / "firmware/build")
     parser.add_argument("--replace", action="store_true", help="Permit replacing same-named release files")
     args = parser.parse_args()
     folder = args.out.resolve()
@@ -178,7 +199,8 @@ def main():
             archives.append(write_checked(Path(temp), f"Pitwall-DDU-{HARDWARE}-{name}", data))
         if not args.hardware_only:
             for name, data in software_packages(args.firmware_build.resolve()).items():
-                archives.append(write_checked(Path(temp), f"Pitwall-DDU-{VERSION}-{name}", data))
+                version = PLUGIN_VERSION if name == "SimHub" else VERSION
+                archives.append(write_checked(Path(temp), f"Pitwall-DDU-{version}-{name}", data))
         manifest = Path(temp) / ("SHA256SUMS-hardware.txt" if args.hardware_only else SUMS)
         manifest.write_bytes(checksums({p.name: p.read_bytes() for p in archives}))
         for path in [*archives, manifest]:

@@ -1,7 +1,7 @@
 Pitwall DDU | License scope / 许可范围
 
 Software and associated software documentation are licensed under the MIT
-License in LICENSES/MIT.txt. The original copyright notice is retained.
+License in licenses/MIT.txt. The original copyright notice is retained.
 
 The enclosure and other mechanical designs, CAD scripts, manufacturing
 drawings, renders and resulting physical parts are available for
@@ -9,9 +9,9 @@ NON-COMMERCIAL USE ONLY under hardware/LICENSE.md, including when copied
 outside the hardware folder. Commercial use requires separate permission.
 
 The above grants do not cover third-party works or trademarks.
-See THIRD_PARTY.md and the component notices for details.
+See licenses/README.md and the component notices for details.
 
-软件与软件文档适用 LICENSES/MIT.txt 中的 MIT 许可。
+软件与软件文档适用 licenses/MIT.txt 中的 MIT 许可。
 外壳、机械设计、建模脚本、加工图纸、渲染图及实物仅限非商业用途，
 未经另行书面授权禁止商用。完整条款见 hardware/LICENSE.md。
-第三方内容及商标按各自权利和声明处理，详见 THIRD_PARTY.md。
+第三方内容及商标按各自权利和声明处理，详见 licenses/README.md。

@@ -13,10 +13,10 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 HW = ROOT / "hardware"
-BOOK = "Pitwall-DDU-3D-Print-v0.29.pdf"
-CATALOG = "assets/iracing/pitwall-iracing.json.gz"
+BOOK = "print/Pitwall-DDU-3D-Print-v0.29.pdf"
+CATALOG = "shared/tracks/pitwall-iracing.json.gz"
 CATALOG_SHA = "c6aee16c4fc9e21b4fe5e5c1099d286df802a5a460e6a01bb79375a683a1f362"
-CLIPS = {"desktop/spa-pit.race": 377, "desktop/spa-recording.race": 2222}
+CLIPS = {"shared/samples/spa-pit.race": 377, "shared/samples/spa-recording.race": 2222}
 THEMES = "redbull bmw mercedes honda toyota porsche mazda nissan ferrari mclaren".split()
 FORBIDDEN_SUFFIX = set((".ibt .shtl .rpy .dat .stp .blend .blend1 .log .dmp .bak .bin .dll .exe .pdb "
                         ".map .elf .wasm .pyc .zip .7z .bundle .pfx .p12 .key .pem .kdbx").split())
@@ -53,9 +53,9 @@ def clean_data(name, data):
 
 def read_hardware():
     # Include only reviewed manufacturing outputs. Never traverse CAD exports or reference files.
-    names = [BOOK, "BOM.csv", "validation.json"]
+    names = [BOOK, "BOM.csv", "source/validation.json"]
     for pattern, count in [
-        ("stl/*.stl", 2), ("stl/gauges/*.stl", 4), ("step/*.step", 4), ("cut/*.dxf", 1),
+        ("print/stl/*.stl", 2), ("print/stl/gauges/*.stl", 4), ("cad/step/*.step", 4), ("cad/cut/*.dxf", 1),
         ("drawings/a4/*.pdf", 5), ("drawings/a4/*.png", 1), ("drawings/a3/*.pdf", 3),
         ("drawings/a3/*.dxf", 3), ("drawings/a3/*.png", 3), ("renders/*.png", 9)
     ]:
@@ -72,7 +72,7 @@ def read_hardware():
 
 def validate_hardware(data):
     require(checksums(data) == (HW / "SHA256SUMS.txt").read_bytes(), "Hardware checksum mismatch")
-    ref = json.loads(data["validation.json"])
+    ref = json.loads(data["source/validation.json"])
     require(digest((HW / "source/parameters.json").read_bytes()) == ref["parameters_sha256"],
             "Mechanical parameter snapshot changed")
     for name, content in data.items():
@@ -112,9 +112,9 @@ def validate_routes():
 
 
 def validate_themes():
-    ids = [t["id"] for t in json.loads((ROOT / "assets/themes.json").read_text(encoding="utf-8"))]
+    ids = [t["id"] for t in json.loads((ROOT / "shared/themes/themes.json").read_text(encoding="utf-8"))]
     require(len(ids) == 10 and set(ids) == set(THEMES) and ids[0] == "redbull", "Theme registry")
-    folder = ROOT / "SimHub/assets"
+    folder = ROOT / "apps/simhub/assets"
     require(len(list(folder.glob("*.png"))) == 30, "Expected 30 plugin previews")
     for i, theme in enumerate(ids):
         for page in ("timing", "gaps", "positions"):
@@ -133,19 +133,18 @@ def inventory():
     skip = {"managed_components", "__pycache__", "verification", ".git", ".venv",
             ".pytest_cache", ".zig-cache", "zig-cache", ".vscode", ".idea"}
     local = {"hardware/source/exports", "hardware/source/renders", "hardware/reference",
-             "SimHub/dist", "SimHub/test-output"}
+             "firmware/build", "dist", "build"}
     paths = set()
     for base, folders, names in os.walk(ROOT):
         parent = Path(base).relative_to(ROOT)
         for name in folders[:]:
             rel = (parent / name).as_posix()
             if (name in skip or name.startswith(".venv") or rel in local or
-                    (not parent.parts and (name in {"build", "dist"} or
-                                           name.startswith(("build-", "dist-"))))):
+                    rel.startswith(("firmware/build-", "dist-"))):
                 folders.remove(name)
         for name in names:
             rel = (parent / name).as_posix()
-            if rel not in ("RaceDisplay.html", "sdkconfig", "sdkconfig.old"):
+            if rel not in ("firmware/sdkconfig", "firmware/sdkconfig.old"):
                 paths.add(rel)
     return paths
 
@@ -165,22 +164,28 @@ def check_links(name, content, files):
 
 
 def validate_tree(files):
-    require({"README.md", "LICENSE", "hardware/LICENSE.md", "THIRD_PARTY.md",
+    require({"README.md", "LICENSE", "hardware/LICENSE.md", "licenses/README.md",
+             "firmware/CMakeLists.txt", "apps/simulator/build.py", "apps/simhub/build.ps1",
+             "apps/manager/src/manager.py", "shared/display/lv_conf.h", "docs/BUILD.md",
              "hardware/SHA256SUMS.txt", CATALOG, *CLIPS} <= files, "Source inventory incomplete")
     require(len({s.casefold() for s in files}) == len(files), "Case-insensitive name collision")
+    # Block accidental reintroduction of old workspaces and private local copies.
+    legacy = {"main", "desktop", "simhub", "assets", "bridge", "pitwall-ddu",
+              "驾驶版", "固件备份", "构建依赖", "pitwall-ddu-releases"}
     links = 0
     for name in sorted(files):
         rel = PurePosixPath(name.casefold())
+        require(rel.parts[0] not in legacy, "Unexpected legacy project path: " + name)
         p = ROOT / name
         require(not rel.is_absolute() and ".." not in rel.parts and p.resolve().is_relative_to(ROOT)
                 and not p.is_symlink() and p.is_file(), "Unexpected or missing source " + name)
         require(rel.suffix not in FORBIDDEN_SUFFIX and rel.name not in FORBIDDEN_NAMES and
                 not rel.name.startswith(".env") and not FORBIDDEN_FOLDERS.intersection(rel.parts)
                 and not name.startswith(("hardware/reference/", "hardware/source/exports/",
-                                         "hardware/source/renders/", "assets/brands/"))
+                                         "hardware/source/renders/", "shared/themes/brands/"))
                 and (rel.suffix != ".gz" or name == CATALOG)
                 and (rel.suffix != ".race" or name in CLIPS)
-                and (rel.suffix != ".csv" or name in {"partitions.csv", "hardware/BOM.csv"}),
+                and (rel.suffix != ".csv" or name in {"firmware/partitions.csv", "hardware/BOM.csv"}),
                 "Do not distribute " + name)
         data = p.read_bytes()
         clean_data(name, data)

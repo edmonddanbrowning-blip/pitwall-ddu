@@ -10,14 +10,13 @@
 *.dxf binary
 *.step binary
 *.svg text eol=lf
-LICENSES/*.txt -text -whitespace
-assets/*LICENSE*.txt -text -whitespace
-assets/iracing/*.txt -text -whitespace
-desktop/LVGL-LICENSE.txt -text -whitespace
-main/wheel_digits.h linguist-generated=true
-main/spa_trace.inc linguist-generated=true
+licenses/** -whitespace
+licenses/*.txt -text
+licenses/**/*.txt -text
+shared/display/wheel_digits.h linguist-generated=true
+shared/telemetry/spa_trace.inc linguist-generated=true
 hardware/drawings/** linguist-generated=true
-hardware/step/** linguist-generated=true
-hardware/stl/** linguist-generated=true
-hardware/cut/** linguist-generated=true
-SimHub/assets/** linguist-generated=true
+hardware/cad/step/** linguist-generated=true
+hardware/cad/cut/** linguist-generated=true
+hardware/print/stl/** linguist-generated=true
+apps/simhub/assets/** linguist-generated=true
